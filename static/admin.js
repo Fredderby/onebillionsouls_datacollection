@@ -101,3 +101,17 @@
     if (event.target === dialog) dialog.close();
   });
 })();
+
+/* Summary tab print action. */
+
+(() => {
+  const button = document.getElementById("printSummaryBtn");
+  if (!button) return;
+
+  button.addEventListener("click", () => {
+    const previousTitle = document.title;
+    document.title = "Consolidated Membership Report";
+    window.print();
+    document.title = previousTitle;
+  });
+})();

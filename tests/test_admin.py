@@ -343,6 +343,32 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn('<td class="numeric total" data-label="Grand total">67</td>', html)
         self.assertNotIn("264", html)
 
+    def test_summary_tab_renders_nested_totals(self):
+        with patch.object(
+            attendance_app, "fetch_reports_for_date", return_value=[SAMPLE_ROW]
+        ):
+            response = self.client.get("/admin?tab=summary")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Consolidated summary", html)
+        self.assertIn("Greater Accra Zone", html)
+        self.assertIn("Kasoa", html)
+        self.assertIn("Weija", html)
+        self.assertIn("W. Brothers", html)
+        self.assertIn("Grand total", html)
+        self.assertIn('id="printSummaryBtn"', html)
+        self.assertIn('class="summary-print-header"', html)
+        self.assertIn("Consolidated Membership Report", html)
+
+    def test_summary_tab_uses_the_reporting_date(self):
+        with patch.object(
+            attendance_app, "fetch_reports_for_date", return_value=[]
+        ) as fetch:
+            self.client.get("/admin?tab=summary")
+
+        fetch.assert_called_once_with("2026-11-29")
+
     def test_defaulters_tab_walks_the_whole_hierarchy(self):
         with patch.object(attendance_app, "fetch_submitted_pairs", return_value=[]):
             response = self.client.get("/admin?tab=defaulters")

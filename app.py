@@ -317,6 +317,144 @@ CSV_HEADERS = (
     "children_boys", "children_girls", "online_male", "online_female",
 )
 
+SUMMARY_SUM_FIELDS = (
+    "total_locations",
+    "total_pastors",
+    "workers_brothers",
+    "workers_sisters",
+    "total_workers",
+    "adults_male",
+    "adults_female",
+    "youths_male",
+    "youths_female",
+    "ypf_male",
+    "ypf_female",
+    "children_boys",
+    "children_girls",
+    "online_male",
+    "online_female",
+)
+
+SUMMARY_METRICS = (
+    {"key": "reports", "label": "Reports", "title": "Submitted reports"},
+    {"key": "total_locations", "label": "Locations", "title": "Church locations"},
+    {"key": "total_pastors", "label": "Pastors", "title": "Pastors"},
+    {"key": "workers_brothers", "label": "W. Brothers", "title": "Church workers — Brothers"},
+    {"key": "workers_sisters", "label": "W. Sisters", "title": "Church workers — Sisters"},
+    {"key": "total_workers", "label": "W. Total", "title": "Church workers — Total"},
+    {"key": "adults_male", "label": "Adults M", "title": "Adults — Male"},
+    {"key": "adults_female", "label": "Adults F", "title": "Adults — Female"},
+    {"key": "youths_male", "label": "Youths M", "title": "Youths — Male"},
+    {"key": "youths_female", "label": "Youths F", "title": "Youths — Female"},
+    {"key": "ypf_male", "label": "YPF M", "title": "YPF — Male"},
+    {"key": "ypf_female", "label": "YPF F", "title": "YPF — Female"},
+    {"key": "children_boys", "label": "Children B", "title": "Children — Boys"},
+    {"key": "children_girls", "label": "Children G", "title": "Children — Girls"},
+    {"key": "online_male", "label": "Online M", "title": "Online — Male"},
+    {"key": "online_female", "label": "Online F", "title": "Online — Female"},
+    {"key": "in_person", "label": "In person", "title": "In-person attendance"},
+    {"key": "online_total", "label": "Online total", "title": "Online attendance"},
+    {"key": "grand_total", "label": "Grand total", "title": "Grand total"},
+)
+
+
+def _empty_summary_totals():
+    totals = {"reports": 0}
+    totals.update({key: 0 for key in SUMMARY_SUM_FIELDS})
+    return totals
+
+
+def _add_summary_row(totals, row):
+    totals["reports"] += 1
+    for key in SUMMARY_SUM_FIELDS:
+        totals[key] += int(row.get(key) or 0)
+
+
+def _finalise_summary_totals(totals):
+    result = dict(totals)
+    result["in_person"] = (
+        result["adults_male"]
+        + result["adults_female"]
+        + result["youths_male"]
+        + result["youths_female"]
+        + result["ypf_male"]
+        + result["ypf_female"]
+        + result["children_boys"]
+        + result["children_girls"]
+    )
+    result["online_total"] = result["online_male"] + result["online_female"]
+    result["grand_total"] = result["in_person"] + result["online_total"]
+    return result
+
+
+def aggregate_reports(rows):
+    """Aggregate submitted rows into overall, zone, region and division totals."""
+    overall = _empty_summary_totals()
+    zones = {}
+
+    for row in rows:
+        zone_name = str(row.get("zone") or "")
+        region_name = str(row.get("region") or "")
+        division_name = str(row.get("division") or "")
+
+        zone = zones.setdefault(
+            zone_name,
+            {"name": zone_name, "totals": _empty_summary_totals(), "regions": {}},
+        )
+        region = zone["regions"].setdefault(
+            region_name,
+            {"name": region_name, "totals": _empty_summary_totals(), "divisions": {}},
+        )
+        division = region["divisions"].setdefault(
+            division_name,
+            {"name": division_name, "totals": _empty_summary_totals()},
+        )
+
+        for totals in (overall, zone["totals"], region["totals"], division["totals"]):
+            _add_summary_row(totals, row)
+
+    zone_list = []
+    region_count = 0
+    division_count = 0
+    for zone in sorted(zones.values(), key=lambda item: item["name"]):
+        region_list = []
+        for region in sorted(zone["regions"].values(), key=lambda item: item["name"]):
+            region_count += 1
+            division_list = []
+            for division in sorted(
+                region["divisions"].values(), key=lambda item: item["name"]
+            ):
+                division_count += 1
+                division_list.append(
+                    {
+                        "name": division["name"],
+                        "totals": _finalise_summary_totals(division["totals"]),
+                    }
+                )
+            region_list.append(
+                {
+                    "name": region["name"],
+                    "totals": _finalise_summary_totals(region["totals"]),
+                    "divisions": division_list,
+                }
+            )
+        zone_list.append(
+            {
+                "name": zone["name"],
+                "totals": _finalise_summary_totals(zone["totals"]),
+                "regions": region_list,
+            }
+        )
+
+    return {
+        "overall": _finalise_summary_totals(overall),
+        "report_count": overall["reports"],
+        "zone_count": len(zone_list),
+        "region_count": region_count,
+        "division_count": division_count,
+        "zones": zone_list,
+    }
+
 
 def csv_cell(value):
     """Keep spreadsheet apps from evaluating a text cell as a formula."""
@@ -384,6 +522,34 @@ def fetch_reports(query=""):
         return rows
     except Exception as exc:  # noqa: BLE001 - the route shows a clear error state
         app.logger.warning("Could not load reports: %s", exc)
+        raise
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def fetch_reports_for_date(reporting_date):
+    """Return all reports for one reporting date, grouped in stable order."""
+    columns = ", ".join(REPORT_COLUMNS)
+    sql = (
+        f"SELECT {columns} FROM attendance_reports "
+        "WHERE reporting_date = %s "
+        "ORDER BY zone, region, division, submitted_at, id"
+    )
+
+    connection = None
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(sql, (reporting_date,))
+        rows = cursor.fetchall()
+        cursor.close()
+        return rows
+    except Exception as exc:  # noqa: BLE001 - the route shows a clear error state
+        app.logger.warning("Could not load summary reports: %s", exc)
         raise
     finally:
         if connection is not None:
@@ -488,16 +654,21 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters"):
+    if tab not in ("reports", "defaulters", "summary"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
     rows = []
     missing = []
+    summary = None
     data_error = None
     try:
         if tab == "reports":
             rows = fetch_reports(query)
+        elif tab == "summary":
+            summary = aggregate_reports(
+                fetch_reports_for_date(REPORTING_DATE.isoformat())
+            )
         else:
             pairs = fetch_submitted_pairs(REPORTING_DATE.isoformat())
             missing = find_defaulters(REPORTING_DATE.isoformat(), pairs)
@@ -505,6 +676,7 @@ def admin():
         app.logger.warning("Admin data unavailable: %s", exc)
         rows = []
         missing = []
+        summary = None
         data_error = "Could not load reports. Check the database connection and try again."
 
     return render_template(
@@ -513,6 +685,8 @@ def admin():
         query=query,
         rows=rows,
         missing=missing,
+        summary=summary,
+        summary_metrics=SUMMARY_METRICS,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,
         csrf_token=admin_csrf_token(),
