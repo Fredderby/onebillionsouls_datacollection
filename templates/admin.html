@@ -32,6 +32,7 @@
         <a class="admin-tab{% if tab == 'defaulters' %} active{% endif %}" href="{{ url_for('admin', tab='defaulters') }}"{% if tab == 'defaulters' %} aria-current="page"{% endif %}>Defaulters</a>
         <a class="admin-tab{% if tab == 'summary' %} active{% endif %}" href="{{ url_for('admin', tab='summary') }}"{% if tab == 'summary' %} aria-current="page"{% endif %}>Summary</a>
         <a class="admin-tab{% if tab == 'breakdown' %} active{% endif %}" href="{{ url_for('admin', tab='breakdown') }}"{% if tab == 'breakdown' %} aria-current="page"{% endif %}>Breakdown</a>
+        <a class="admin-tab{% if tab == 'totals' %} active{% endif %}" href="{{ url_for('admin', tab='totals') }}"{% if tab == 'totals' %} aria-current="page"{% endif %}>Totals</a>
       </nav>
 
       {% if tab == 'reports' %}
@@ -555,6 +556,40 @@
         {% else %}
         <p class="admin-empty">No reports have been submitted for this date.</p>
         {% endif %}
+        {% endif %}
+      </section>
+      {% elif tab == 'totals' %}
+      <section class="admin-panel totals-panel" aria-labelledby="totalsHeading">
+        <div class="admin-panel-head">
+          <div>
+            <h2 id="totalsHeading">Grand totals</h2>
+            <p>{{ summary.report_count if summary else 0 }} submitted reports · {{ reporting_date }}</p>
+          </div>
+        </div>
+
+        {% if data_error %}
+        <div class="admin-alert" role="alert">{{ data_error }}</div>
+        {% endif %}
+
+        {% if summary %}
+        <div class="total-groups">
+          {% for group in total_groups %}
+          <section class="total-group">
+            <header class="total-group-head">
+              <span class="breakdown-kicker">{{ group.kicker }}</span>
+              <h3>{{ group.title }}</h3>
+            </header>
+            <div class="total-cards">
+              {% for metric in group.metrics %}
+              <article class="total-card total-card-{{ group.tone }}">
+                <span>{{ metric.label }}</span>
+                <strong>{{ summary.overall[metric.key] }}</strong>
+              </article>
+              {% endfor %}
+            </div>
+          </section>
+          {% endfor %}
+        </div>
         {% endif %}
       </section>
       {% else %}

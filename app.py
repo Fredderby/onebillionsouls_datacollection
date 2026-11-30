@@ -362,6 +362,65 @@ MEMBERSHIP_METRICS = (
 
 SUMMARY_METRICS = WORKFORCE_METRICS + MEMBERSHIP_METRICS
 
+TOTAL_GROUPS = (
+    {
+        "title": "Workforce & locations",
+        "kicker": "01 · Workforce",
+        "tone": "accent",
+        "metrics": (
+            {"key": "total_locations", "label": "Church locations"},
+            {"key": "total_pastors", "label": "Pastors"},
+            {"key": "workers_brothers", "label": "Workers — Brothers"},
+            {"key": "workers_sisters", "label": "Workers — Sisters"},
+        ),
+    },
+    {
+        "title": "Adults",
+        "kicker": "02 · Adults",
+        "tone": "sky",
+        "metrics": (
+            {"key": "adults_male", "label": "Adults — Male"},
+            {"key": "adults_female", "label": "Adults — Female"},
+        ),
+    },
+    {
+        "title": "Youths",
+        "kicker": "03 · Youths",
+        "tone": "ink",
+        "metrics": (
+            {"key": "youths_male", "label": "Youths — Male"},
+            {"key": "youths_female", "label": "Youths — Female"},
+        ),
+    },
+    {
+        "title": "YPF",
+        "kicker": "04 · YPF",
+        "tone": "accent",
+        "metrics": (
+            {"key": "ypf_male", "label": "YPF — Male"},
+            {"key": "ypf_female", "label": "YPF — Female"},
+        ),
+    },
+    {
+        "title": "Children",
+        "kicker": "05 · Children",
+        "tone": "sky",
+        "metrics": (
+            {"key": "children_boys", "label": "Children — Boys"},
+            {"key": "children_girls", "label": "Children — Girls"},
+        ),
+    },
+    {
+        "title": "Online attendees",
+        "kicker": "06 · Online",
+        "tone": "ink",
+        "metrics": (
+            {"key": "online_male", "label": "Online — Male"},
+            {"key": "online_female", "label": "Online — Female"},
+        ),
+    },
+)
+
 
 def _empty_summary_totals():
     totals = {"reports": 0}
@@ -704,7 +763,7 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters", "summary", "breakdown"):
+    if tab not in ("reports", "defaulters", "summary", "breakdown", "totals"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
@@ -717,7 +776,7 @@ def admin():
         latest_report_id = fetch_latest_report_id()
         if tab == "reports":
             rows = fetch_reports(query)
-        elif tab in ("summary", "breakdown"):
+        elif tab in ("summary", "breakdown", "totals"):
             summary = aggregate_reports(
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )
@@ -742,6 +801,7 @@ def admin():
         summary_metrics=SUMMARY_METRICS,
         workforce_metrics=WORKFORCE_METRICS,
         membership_metrics=MEMBERSHIP_METRICS,
+        total_groups=TOTAL_GROUPS,
         latest_report_id=latest_report_id,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,

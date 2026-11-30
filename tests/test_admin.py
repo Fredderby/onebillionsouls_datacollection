@@ -476,6 +476,42 @@ class AdminPagesTests(unittest.TestCase):
         self.assertNotIn(">Region</th>", divisional)
         self.assertIn(">Division</th>", divisional)
 
+    def test_totals_tab_renders_grouped_kpi_cards(self):
+        with patch.object(
+            attendance_app, "fetch_reports_for_date", return_value=[SAMPLE_ROW]
+        ):
+            response = self.client.get("/admin?tab=totals")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Grand totals", html)
+        self.assertIn("Workforce &amp; locations", html)
+        self.assertIn("Adults", html)
+        self.assertIn("Youths", html)
+        self.assertIn("YPF", html)
+        self.assertIn("Children", html)
+        self.assertIn("Online attendees", html)
+        for label in (
+            "Church locations",
+            "Pastors",
+            "Workers — Brothers",
+            "Workers — Sisters",
+            "Adults — Male",
+            "Adults — Female",
+            "Youths — Male",
+            "Youths — Female",
+            "YPF — Male",
+            "YPF — Female",
+            "Children — Boys",
+            "Children — Girls",
+            "Online — Male",
+            "Online — Female",
+        ):
+            self.assertIn(label, html)
+        self.assertEqual(html.count('class="total-card '), 14)
+        self.assertIn(">20<", html)
+        self.assertIn(">22<", html)
+
     def test_summary_tab_uses_the_reporting_date(self):
         with patch.object(
             attendance_app, "fetch_reports_for_date", return_value=[]

@@ -63,3 +63,5 @@ Breakdown refinement: split each level into Workforce & Locations and Membership
 Hierarchy update: added “Senfi Ofoase Kokoben” under Ashanti Zone A → Obuasi, with a regression test. Full suite: 58/58 OK.
 
 Hierarchy removal: removed “Walewale” from Northern Zone → Nalerigu, with a regression test. No existing Walewale reports in the database. Full suite: 59/59 OK.
+
+Totals tab: added a fifth admin tab with no breakdown, only grouped executive KPI cards. Groups: Workforce & locations, Adults, Youths, YPF, Children, Online attendees. Reuses the verified aggregate overall values; rendering test added. Live Playwright values matched `aggregate_reports` exactly: locations 2278, pastors 2731, workers brothers 5779/sisters 4975, adults 20627/26572, youths 11536/13051, YPF 751/710, children 17751/17798, online 175/169 across 84 reports. 14 cards at 1440 and 375; no page overflow; mobile 2-column cards. Full suite: 60/60 OK.
