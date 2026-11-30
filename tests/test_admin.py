@@ -51,6 +51,12 @@ def division_count():
 
 
 class DefaulterTests(unittest.TestCase):
+    def test_senfi_ofoase_kokoben_is_under_obuasi(self):
+        self.assertIn(
+            "Senfi Ofoase Kokoben",
+            ZONE_STRUCTURE["Ashanti Zone A"]["Obuasi"],
+        )
+
     def test_asikuma_is_not_in_the_hierarchy(self):
         self.assertNotIn(
             "Asikuma", ZONE_STRUCTURE["Central-Western Zone"]["Cape Coast"]
