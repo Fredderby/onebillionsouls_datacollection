@@ -699,7 +699,7 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters", "summary"):
+    if tab not in ("reports", "defaulters", "summary", "breakdown"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
@@ -712,7 +712,7 @@ def admin():
         latest_report_id = fetch_latest_report_id()
         if tab == "reports":
             rows = fetch_reports(query)
-        elif tab == "summary":
+        elif tab in ("summary", "breakdown"):
             summary = aggregate_reports(
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )

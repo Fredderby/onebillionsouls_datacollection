@@ -6,7 +6,7 @@ ZONE_STRUCTURE = {
     "Central-Western Zone": {
         "Tarkwa": ["Tarkwa div", "Enchi", "Asankragua"],
         "Takoradi": ["Takoradi div", "Axim", "Half Assini"],
-        "Cape Coast": ["Cape Coast div", "Swedru", "Assin Fosu", "Mankessim", "Winneba", "Elmina", "Asikuma"]
+        "Cape Coast": ["Cape Coast div", "Swedru", "Assin Fosu", "Mankessim", "Winneba", "Elmina"]
     },
     "Greater Accra Zone": {
         "Accra Metro": ["Abeka-Lapaz", "Ablekuma", "Accra New Town", "Adabraka", "Dansoman", "Odorkor", "Laterbiokorshie", "Anyaa", "La-Osu"],

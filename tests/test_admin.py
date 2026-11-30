@@ -51,6 +51,11 @@ def division_count():
 
 
 class DefaulterTests(unittest.TestCase):
+    def test_asikuma_is_not_in_the_hierarchy(self):
+        self.assertNotIn(
+            "Asikuma", ZONE_STRUCTURE["Central-Western Zone"]["Cape Coast"]
+        )
+
     def test_lists_every_division_when_nothing_was_submitted(self):
         missing = attendance_app.find_defaulters("2026-11-29", [])
 
@@ -421,6 +426,31 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn('id="printSummaryBtn"', html)
         self.assertIn('class="summary-print-header"', html)
         self.assertIn("Consolidated Membership Report", html)
+
+    def test_breakdown_tab_renders_three_separate_tables(self):
+        second = dict(
+            SAMPLE_ROW,
+            zone="Ashanti Zone A",
+            region="Kumasi South",
+            division="Kumasi South div",
+            adults_male=10,
+            adults_female=12,
+        )
+        with patch.object(
+            attendance_app, "fetch_reports_for_date", return_value=[SAMPLE_ROW, second]
+        ):
+            response = self.client.get("/admin?tab=breakdown")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Zonal breakdown", html)
+        self.assertIn("Regional breakdown", html)
+        self.assertIn("Divisional breakdown", html)
+        self.assertIn("All zones", html)
+        self.assertIn("All regions", html)
+        self.assertIn("All divisions", html)
+        self.assertIn("Kumasi South div", html)
+        self.assertGreaterEqual(html.count('class="breakdown-table"'), 3)
 
     def test_summary_tab_uses_the_reporting_date(self):
         with patch.object(
