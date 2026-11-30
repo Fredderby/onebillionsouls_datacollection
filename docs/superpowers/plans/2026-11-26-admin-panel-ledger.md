@@ -61,3 +61,5 @@ Breakdown tab: added a fourth admin tab with separate Zonal, Regional and Divisi
 Breakdown refinement: split each level into Workforce & Locations and Membership tables, giving six cards total. Workforce metrics: reports, locations, pastors, workers brothers/sisters/total. Membership metrics: adults/youths/YPF/children/online splits plus in-person, online total and grand total. Regional tables now show Region only (Zone removed); Divisional tables show Division only (Zone and Region removed). Playwright verified headers and six tables live: Zonal rows 8, Regional 19, Divisional 38 (including totals); no page overflow at 1440/375; desktop tables fit, mobile scrolls internally. Full suite: 57/57 OK.
 
 Hierarchy update: added “Senfi Ofoase Kokoben” under Ashanti Zone A → Obuasi, with a regression test. Full suite: 58/58 OK.
+
+Hierarchy removal: removed “Walewale” from Northern Zone → Nalerigu, with a regression test. No existing Walewale reports in the database. Full suite: 59/59 OK.

@@ -40,7 +40,7 @@ ZONE_STRUCTURE = {
     },
     "Northern Zone": {
         "Bolga": ["Bolga div", "Bawku", "Navrongo"],
-        "Nalerigu": ["Nalerigu div", "Walewale"],
+        "Nalerigu": ["Nalerigu div"],
         "Wa": ["Wa div", "Tumu"],
         "Damango": ["Damango div", "Buipe", "Bole"],
         "Tamale": ["Tamale div", "Yendi", "Salaga"]

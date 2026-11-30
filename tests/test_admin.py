@@ -51,6 +51,9 @@ def division_count():
 
 
 class DefaulterTests(unittest.TestCase):
+    def test_walewale_is_not_in_the_hierarchy(self):
+        self.assertNotIn("Walewale", ZONE_STRUCTURE["Northern Zone"]["Nalerigu"])
+
     def test_senfi_ofoase_kokoben_is_under_obuasi(self):
         self.assertIn(
             "Senfi Ofoase Kokoben",
