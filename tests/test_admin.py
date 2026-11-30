@@ -89,6 +89,17 @@ class AdminAuthTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Admin sign in", response.data)
 
+    def test_login_page_has_a_password_visibility_toggle(self):
+        response = self.client.get("/admin/login")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('id="passwordToggle"', html)
+        self.assertIn('aria-controls="password"', html)
+        self.assertIn('aria-label="Show password"', html)
+        self.assertIn('aria-pressed="false"', html)
+        self.assertIn("/static/login.js", html)
+
     def test_login_page_shows_setup_message_when_secrets_are_missing(self):
         with patch.dict(
             os.environ,
