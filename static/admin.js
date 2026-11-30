@@ -1,6 +1,6 @@
-/* Admin delete confirmation. The dialog is styled by admin.css; no native confirm(). */
+/* Admin dialogs, printing, and live submission notifications. */
 
-(() => {
+function initDeleteDialog() {
   const dialog = document.getElementById("deleteDialog");
   if (!dialog) return;
 
@@ -28,11 +28,9 @@
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
   });
-})();
+}
 
-/* Report details dialog: reveals every stored field without widening the table. */
-
-(() => {
+function initReportDialog() {
   const dialog = document.getElementById("reportDialog");
   if (!dialog) return;
 
@@ -100,11 +98,9 @@
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
   });
-})();
+}
 
-/* Summary tab print action. */
-
-(() => {
+function initSummaryPrint() {
   const button = document.getElementById("printSummaryBtn");
   if (!button) return;
 
@@ -114,4 +110,106 @@
     window.print();
     document.title = previousTitle;
   });
+}
+
+function initAdminPanel() {
+  initDeleteDialog();
+  initReportDialog();
+  initSummaryPrint();
+}
+
+window.initAdminPanel = initAdminPanel;
+initAdminPanel();
+
+/* Live submissions: poll a cursor endpoint, toast new divisions, refresh in place. */
+
+(() => {
+  const body = document.body;
+  const toasts = document.getElementById("adminToasts");
+  if (!body || !toasts) return;
+
+  let afterId = Number(body.dataset.latestReportId || 0);
+  let pendingRefresh = false;
+  let polling = false;
+
+  const showToast = (report) => {
+    const toast = document.createElement("div");
+    toast.className = "admin-toast";
+
+    const icon = document.createElement("span");
+    icon.className = "admin-toast-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = "✓";
+
+    const copy = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = `${report.division} just submitted`;
+    const meta = document.createElement("span");
+    meta.textContent = `${report.zone} / ${report.region}`;
+    copy.append(title, meta);
+
+    toast.append(icon, copy);
+    toasts.prepend(toast);
+    while (toasts.children.length > 3) toasts.lastElementChild.remove();
+
+    window.setTimeout(() => {
+      toast.classList.add("is-leaving");
+      window.setTimeout(() => toast.remove(), 300);
+    }, 6000);
+  };
+
+  const safeToRefresh = () => {
+    if (document.querySelector("dialog[open]")) return false;
+    const active = document.activeElement;
+    if (!active || !active.closest(".admin-panel")) return true;
+    return !["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
+  };
+
+  const refreshPanel = async () => {
+    const response = await fetch(window.location.href, {
+      cache: "no-store",
+      headers: { "X-Requested-With": "admin-live" },
+    });
+    if (!response.ok) return;
+
+    const html = await response.text();
+    const next = new DOMParser().parseFromString(html, "text/html").querySelector(".admin-panel");
+    const current = document.querySelector(".admin-panel");
+    if (!next || !current) return;
+
+    current.replaceWith(next);
+    window.initAdminPanel();
+  };
+
+  const poll = async () => {
+    if (polling) return;
+    polling = true;
+    try {
+      const response = await fetch(`/admin/updates?after_id=${encodeURIComponent(afterId)}`, {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+      if (response.redirected || !response.ok) return;
+
+      const data = await response.json();
+      if (!data.ok) return;
+
+      afterId = Number(data.latest_id || afterId);
+      if (Array.isArray(data.reports) && data.reports.length) {
+        data.reports.forEach(showToast);
+        pendingRefresh = true;
+      }
+
+      if (pendingRefresh && safeToRefresh()) {
+        await refreshPanel();
+        pendingRefresh = false;
+      }
+    } catch (error) {
+      /* Keep polling silently; the next cycle may succeed. */
+    } finally {
+      polling = false;
+    }
+  };
+
+  window.setInterval(poll, 4000);
 })();

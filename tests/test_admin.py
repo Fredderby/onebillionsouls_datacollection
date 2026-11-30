@@ -76,6 +76,11 @@ class AdminAuthTests(unittest.TestCase):
         self.env = patch.dict(os.environ, CREDENTIALS)
         self.env.start()
         self.addCleanup(self.env.stop)
+        self.latest = patch.object(
+            attendance_app, "fetch_latest_report_id", return_value=0
+        )
+        self.latest.start()
+        self.addCleanup(self.latest.stop)
 
     def test_admin_redirects_to_login_when_signed_out(self):
         response = self.client.get("/admin")
@@ -182,6 +187,35 @@ class AdminAuthTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/admin/login", response.headers["Location"])
 
+    def test_live_updates_redirect_when_signed_out(self):
+        response = self.client.get("/admin/updates?after_id=0")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login", response.headers["Location"])
+
+    def test_live_updates_return_only_reports_after_the_cursor(self):
+        self.client.post(
+            "/admin/login",
+            data={"username": "admin", "password": "correct-horse"},
+        )
+        latest = {
+            "id": 42,
+            "zone": "Ashanti Zone A",
+            "region": "Kumasi South",
+            "division": "Kumasi South div",
+            "submitted_at": "2026-11-30 11:00:00",
+        }
+
+        with patch.object(
+            attendance_app, "fetch_reports_after_id", return_value=[latest]
+        ) as fetch:
+            response = self.client.get("/admin/updates?after_id=41")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["latest_id"], 42)
+        self.assertEqual(response.json["reports"][0]["division"], "Kumasi South div")
+        fetch.assert_called_once_with(41)
+
     def test_export_writes_csv_when_signed_in(self):
         self.client.post(
             "/admin/login",
@@ -276,6 +310,11 @@ class AdminPagesTests(unittest.TestCase):
         self.env = patch.dict(os.environ, CREDENTIALS)
         self.env.start()
         self.addCleanup(self.env.stop)
+        self.latest = patch.object(
+            attendance_app, "fetch_latest_report_id", return_value=0
+        )
+        self.latest.start()
+        self.addCleanup(self.latest.stop)
         self.client.post(
             "/admin/login",
             data={"username": "admin", "password": "correct-horse"},
@@ -289,6 +328,17 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn(b"Weija", response.data)
         self.assertIn(b"Reports", response.data)
         self.assertIn(b"Defaulters", response.data)
+
+    def test_admin_page_exposes_live_update_hooks(self):
+        with patch.object(
+            attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]
+        ), patch.object(attendance_app, "fetch_latest_report_id", return_value=41):
+            response = self.client.get("/admin")
+
+        html = response.get_data(as_text=True)
+        self.assertIn('data-latest-report-id="41"', html)
+        self.assertIn('id="adminToasts"', html)
+        self.assertIn("Summary", html)
 
     def test_reports_tab_surfaces_database_failure(self):
         with patch.object(attendance_app, "fetch_reports", side_effect=RuntimeError("offline")):
@@ -443,6 +493,11 @@ class AdminDeleteTests(unittest.TestCase):
         self.env = patch.dict(os.environ, CREDENTIALS)
         self.env.start()
         self.addCleanup(self.env.stop)
+        self.latest = patch.object(
+            attendance_app, "fetch_latest_report_id", return_value=0
+        )
+        self.latest.start()
+        self.addCleanup(self.latest.stop)
         self.client.post(
             "/admin/login",
             data={"username": "admin", "password": "correct-horse"},

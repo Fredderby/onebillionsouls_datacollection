@@ -536,6 +536,68 @@ body.admin-page {
   border-radius: var(--radius-input);
 }
 
+/* ---------- Live submission toasts ---------- */
+
+.admin-toasts {
+  position: fixed;
+  top: var(--space-md);
+  right: var(--space-md);
+  z-index: 1000;
+  display: grid;
+  gap: var(--space-xs);
+  width: min(23rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.admin-toast {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  color: var(--color-on-ink);
+  background: var(--color-ink);
+  border: 1px solid var(--color-on-ink-rule);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-input);
+  box-shadow: var(--shadow-card);
+  pointer-events: auto;
+  animation: admin-toast-in 300ms var(--ease-out);
+}
+.admin-toast strong {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+.admin-toast span {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-on-ink-2);
+  font-size: var(--text-xs);
+}
+.admin-toast-icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0 !important;
+  color: var(--color-accent-ink);
+  font-size: var(--text-sm) !important;
+  font-weight: 600;
+  background: var(--color-accent);
+  border-radius: 50%;
+}
+.admin-toast.is-leaving { animation: admin-toast-out 300ms var(--ease-out) forwards; }
+@keyframes admin-toast-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes admin-toast-out {
+  to { opacity: 0; transform: translateY(-8px) scale(0.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-toast, .admin-toast.is-leaving { animation: none; }
+}
+
 @media (max-width: 48rem) {
   .admin-topbar {
     align-items: flex-start;
@@ -599,6 +661,12 @@ body.admin-page {
     max-height: calc(100vh - 1rem);
   }
   .admin-dialog-form { padding: var(--space-md); }
+  .admin-toasts {
+    top: var(--space-sm);
+    right: var(--space-sm);
+    left: var(--space-sm);
+    width: auto;
+  }
 }
 
 @media (max-width: 40rem) {
@@ -626,6 +694,7 @@ body.admin-page {
   .admin-table-wrap,
   .admin-empty,
   .admin-alert,
+  .admin-toasts,
   #deleteDialog { display: none !important; }
   .admin-panel {
     padding: 0;

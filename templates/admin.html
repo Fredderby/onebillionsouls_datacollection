@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
     <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
   </head>
-  <body class="admin-page{% if tab == 'summary' %} admin-summary-page{% endif %}">
+  <body class="admin-page{% if tab == 'summary' %} admin-summary-page{% endif %}" data-latest-report-id="{{ latest_report_id }}">
     <div class="page admin-shell">
       <header class="admin-topbar">
         <div class="admin-identity">
@@ -328,5 +328,6 @@
       </section>
       {% endif %}
     </div>
+    <div id="adminToasts" class="admin-toasts" role="status" aria-live="polite" aria-atomic="false"></div>
   </body>
 </html>

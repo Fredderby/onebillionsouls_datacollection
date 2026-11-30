@@ -559,6 +559,51 @@ def fetch_reports_for_date(reporting_date):
                 pass
 
 
+def fetch_latest_report_id():
+    """Return the highest report id, or zero when the table is empty."""
+    connection = None
+    try:
+        connection = get_connection()
+        cursor = connection.cursor()
+        cursor.execute("SELECT COALESCE(MAX(id), 0) FROM attendance_reports")
+        latest_id = int(cursor.fetchone()[0])
+        cursor.close()
+        return latest_id
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def fetch_reports_after_id(after_id):
+    """Return report summaries newer than a cursor, oldest first."""
+    connection = None
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            """SELECT id, zone, region, division, submitted_at
+               FROM attendance_reports
+               WHERE id > %s
+               ORDER BY id""",
+            (after_id,),
+        )
+        rows = cursor.fetchall()
+        cursor.close()
+        return rows
+    except Exception as exc:  # noqa: BLE001 - endpoint reports a clear error
+        app.logger.warning("Could not load live report updates: %s", exc)
+        raise
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
 def fetch_submitted_pairs(reporting_date):
     """Return (zone, region, division) tuples submitted for one report date."""
     connection = None
@@ -661,8 +706,10 @@ def admin():
     rows = []
     missing = []
     summary = None
+    latest_report_id = 0
     data_error = None
     try:
+        latest_report_id = fetch_latest_report_id()
         if tab == "reports":
             rows = fetch_reports(query)
         elif tab == "summary":
@@ -677,6 +724,7 @@ def admin():
         rows = []
         missing = []
         summary = None
+        latest_report_id = 0
         data_error = "Could not load reports. Check the database connection and try again."
 
     return render_template(
@@ -687,11 +735,47 @@ def admin():
         missing=missing,
         summary=summary,
         summary_metrics=SUMMARY_METRICS,
+        latest_report_id=latest_report_id,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,
         csrf_token=admin_csrf_token(),
         deleted=request.args.get("deleted") == "1",
     )
+
+
+@app.route("/admin/updates")
+def admin_updates():
+    gate = require_admin()
+    if gate is not None:
+        return gate
+
+    try:
+        after_id = int(request.args.get("after_id", "0"))
+    except (TypeError, ValueError):
+        after_id = 0
+    after_id = max(0, after_id)
+
+    try:
+        rows = fetch_reports_after_id(after_id)
+    except Exception as exc:  # noqa: BLE001 - expose a safe error to the poller
+        app.logger.warning("Admin live updates unavailable: %s", exc)
+        return (
+            jsonify({"ok": False, "message": "Could not check for new reports."}),
+            503,
+        )
+
+    reports = [
+        {
+            "id": row["id"],
+            "zone": row["zone"],
+            "region": row["region"],
+            "division": row["division"],
+            "submitted_at": str(row.get("submitted_at") or ""),
+        }
+        for row in rows
+    ]
+    latest_id = max([row["id"] for row in rows], default=after_id)
+    return jsonify({"ok": True, "latest_id": latest_id, "reports": reports})
 
 
 @app.route("/admin/reports/<int:report_id>/delete", methods=["POST"])
