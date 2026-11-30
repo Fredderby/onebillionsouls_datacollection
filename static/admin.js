@@ -37,8 +37,11 @@
   if (!dialog) return;
 
   const summary = document.getElementById("reportDialogSummary");
+  const printSummary = document.getElementById("printReportSummary");
   const close = document.getElementById("closeReportBtn");
+  const print = document.getElementById("printReportBtn");
   const fields = [...dialog.querySelectorAll("[data-report-field]")];
+  let currentReport = null;
 
   const setField = (name, value) => {
     const element = fields.find((el) => el.dataset.reportField === name);
@@ -54,7 +57,10 @@
         return;
       }
 
-      summary.textContent = `${report.division || ""} · ${report.zone || ""} / ${report.region || ""}`;
+      currentReport = report;
+      const location = `${report.division || ""} · ${report.zone || ""} / ${report.region || ""}`;
+      summary.textContent = location;
+      printSummary.textContent = location;
       Object.entries(report).forEach(([name, value]) => setField(name, value));
 
       const inPerson =
@@ -83,6 +89,14 @@
   });
 
   close.addEventListener("click", () => dialog.close());
+  print.addEventListener("click", () => {
+    const previousTitle = document.title;
+    if (currentReport) {
+      document.title = `Membership Report - ${currentReport.division || ""}`;
+    }
+    window.print();
+    document.title = previousTitle;
+  });
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
   });

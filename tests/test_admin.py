@@ -286,6 +286,25 @@ class AdminPagesTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Could not load reports", response.data)
 
+    def test_reports_table_has_mobile_labels(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
+            response = self.client.get("/admin")
+
+        html = response.get_data(as_text=True)
+        for label in ("Zone", "Region", "Division", "Date", "In person", "Online", "Grand total", "Submitted", "Actions"):
+            self.assertIn(f'data-label="{label}"', html)
+
+    def test_report_dialog_has_printable_branding(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
+            response = self.client.get("/admin")
+
+        html = response.get_data(as_text=True)
+        self.assertIn('id="printReportBtn"', html)
+        self.assertIn('class="report-print-header"', html)
+        self.assertIn('class="report-print-logo"', html)
+        self.assertIn('src="/logo"', html)
+        self.assertIn("Membership Report", html)
+
     def test_reports_tab_has_a_full_detail_dialog(self):
         with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
             response = self.client.get("/admin")
@@ -320,8 +339,8 @@ class AdminPagesTests(unittest.TestCase):
             response = self.client.get("/admin")
 
         html = response.get_data(as_text=True)
-        self.assertIn('<td class="numeric">64</td>', html)
-        self.assertIn('<td class="numeric total">67</td>', html)
+        self.assertIn('<td class="numeric" data-label="In person">64</td>', html)
+        self.assertIn('<td class="numeric total" data-label="Grand total">67</td>', html)
         self.assertNotIn("264", html)
 
     def test_defaulters_tab_walks_the_whole_hierarchy(self):

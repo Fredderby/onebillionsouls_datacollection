@@ -23,7 +23,7 @@
           </div>
         </div>
         <form method="post" action="{{ url_for('admin_logout') }}">
-          <button type="submit" class="admin-btn admin-btn-quiet">Sign out</button>
+          <button type="submit" class="admin-btn admin-btn-dark-quiet">Sign out</button>
         </form>
       </header>
 
@@ -77,15 +77,15 @@
               {% set in_person = row['adults_male'] + row['adults_female'] + row['youths_male'] + row['youths_female'] + row['ypf_male'] + row['ypf_female'] + row['children_boys'] + row['children_girls'] %}
               {% set online = row['online_male'] + row['online_female'] %}
               <tr>
-                <td>{{ row['zone'] }}</td>
-                <td>{{ row['region'] }}</td>
-                <td><strong>{{ row['division'] }}</strong></td>
-                <td>{{ row['reporting_date'] }}</td>
-                <td class="numeric">{{ in_person }}</td>
-                <td class="numeric">{{ online }}</td>
-                <td class="numeric total">{{ in_person + online }}</td>
-                <td>{{ row['submitted_at'] }}</td>
-                <td class="actions">
+                <td data-label="Zone">{{ row['zone'] }}</td>
+                <td data-label="Region">{{ row['region'] }}</td>
+                <td data-label="Division"><strong>{{ row['division'] }}</strong></td>
+                <td data-label="Date">{{ row['reporting_date'] }}</td>
+                <td class="numeric" data-label="In person">{{ in_person }}</td>
+                <td class="numeric" data-label="Online">{{ online }}</td>
+                <td class="numeric total" data-label="Grand total">{{ in_person + online }}</td>
+                <td data-label="Submitted">{{ row['submitted_at'] }}</td>
+                <td class="actions" data-label="Actions">
                   <div class="admin-row-actions">
                     <button type="button" class="admin-btn admin-report-trigger" data-report="{{ {
                       'zone': row['zone'],
@@ -137,6 +137,16 @@
 
         <dialog id="reportDialog" class="admin-dialog admin-report-dialog" aria-labelledby="reportDialogTitle">
           <div class="admin-dialog-form">
+            <header class="report-print-header">
+              <img class="report-print-logo" src="{{ url_for('logo') }}" alt="Deeper Life Bible Church crest" width="72" height="72" />
+              <div class="report-print-heading">
+                <p class="report-print-kicker">Deeper Life Bible Church</p>
+                <h2 class="report-print-title">Membership Report</h2>
+                <p class="report-print-date">Reporting date: {{ reporting_date }}</p>
+              </div>
+              <p class="report-print-location" id="printReportSummary"></p>
+            </header>
+
             <div class="admin-dialog-icon admin-report-icon" aria-hidden="true">i</div>
             <h2 id="reportDialogTitle">Report details</h2>
             <p class="admin-report-summary" id="reportDialogSummary"></p>
@@ -183,6 +193,7 @@
             </section>
 
             <div class="admin-dialog-actions">
+              <button type="button" class="admin-btn admin-btn-accent" id="printReportBtn">Print report</button>
               <button type="button" class="admin-btn admin-btn-quiet" id="closeReportBtn">Close</button>
             </div>
           </div>
