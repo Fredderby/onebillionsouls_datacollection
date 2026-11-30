@@ -214,7 +214,8 @@ def validate(payload):
             values[key] = {"zone": zone, "region": region, "division": division}[key]
 
     for key in INTEGER_FIELDS:
-        raw = str(payload.get(key) or "").strip()
+        raw_value = payload.get(key)
+        raw = "" if raw_value is None else str(raw_value).strip()
         if raw == "":
             if key in OPTIONAL_INTEGER_FIELDS:
                 values[key] = 0

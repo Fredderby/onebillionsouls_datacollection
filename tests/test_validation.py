@@ -35,6 +35,17 @@ def required_payload():
 
 
 class ValidationTests(unittest.TestCase):
+    def test_numeric_zero_is_accepted_for_required_fields(self):
+        payload = required_payload()
+        payload["youths_male"] = 0
+        payload["youths_female"] = 0
+
+        values, errors = attendance_app.validate(payload)
+
+        self.assertEqual(errors, {})
+        self.assertEqual(values["youths_male"], 0)
+        self.assertEqual(values["youths_female"], 0)
+
     def test_optional_fields_may_be_blank_and_default_to_zero(self):
         payload = required_payload()
         payload.update({name: "" for name in OPTIONAL_INTEGERS})
