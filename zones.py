@@ -9,7 +9,7 @@ ZONE_STRUCTURE = {
         "Cape Coast": ["Cape Coast div", "Swedru", "Assin Fosu", "Mankessim", "Winneba", "Elmina"]
     },
     "Greater Accra Zone": {
-        "Accra Metro": ["Abeka-Lapaz", "Ablekuma", "Accra New Town", "Adabraka", "Dansoman", "Odorkor", "Laterbiokorshie", "Anyaa", "La-Osu"],
+        "Accra Metro": ["Abeka-Lapaz", "Ablekuma", "Accra New Town", "Adabraka", "Dansoman", "Odorkor", "Laterbiokorshie", "Anyaa", "Burma Camp", "Labone"],
         "Kasoa": ["Kasoa", "Weija"],
         "Madina": ["Madina div"],
         "Tema": ["Tema div", "Ashaiman", "Teshie-Nungua", "Ada"],

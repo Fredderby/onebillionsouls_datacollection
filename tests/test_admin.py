@@ -51,6 +51,13 @@ def division_count():
 
 
 class DefaulterTests(unittest.TestCase):
+    def test_accra_metro_divisions_are_updated(self):
+        divisions = ZONE_STRUCTURE["Greater Accra Zone"]["Accra Metro"]
+
+        self.assertNotIn("La-Osu", divisions)
+        self.assertIn("Burma Camp", divisions)
+        self.assertIn("Labone", divisions)
+
     def test_walewale_is_not_in_the_hierarchy(self):
         self.assertNotIn("Walewale", ZONE_STRUCTURE["Northern Zone"]["Nalerigu"])
 
