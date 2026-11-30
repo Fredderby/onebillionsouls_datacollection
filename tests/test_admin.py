@@ -427,7 +427,7 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn('class="summary-print-header"', html)
         self.assertIn("Consolidated Membership Report", html)
 
-    def test_breakdown_tab_renders_three_separate_tables(self):
+    def test_breakdown_tab_renders_six_separate_tables(self):
         second = dict(
             SAMPLE_ROW,
             zone="Ashanti Zone A",
@@ -443,14 +443,29 @@ class AdminPagesTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        self.assertIn("Zonal breakdown", html)
-        self.assertIn("Regional breakdown", html)
-        self.assertIn("Divisional breakdown", html)
+        for title in (
+            "Zonal workforce &amp; locations",
+            "Zonal membership",
+            "Regional workforce &amp; locations",
+            "Regional membership",
+            "Divisional workforce &amp; locations",
+            "Divisional membership",
+        ):
+            self.assertIn(title, html)
         self.assertIn("All zones", html)
         self.assertIn("All regions", html)
         self.assertIn("All divisions", html)
         self.assertIn("Kumasi South div", html)
-        self.assertGreaterEqual(html.count('class="breakdown-table"'), 3)
+        self.assertGreaterEqual(html.count('class="breakdown-table"'), 6)
+
+        regional = html[html.index("Regional workforce") : html.index("Regional membership")]
+        self.assertNotIn(">Zone</th>", regional)
+        self.assertIn(">Region</th>", regional)
+
+        divisional = html[html.index("Divisional workforce") : html.index("Divisional membership")]
+        self.assertNotIn(">Zone</th>", divisional)
+        self.assertNotIn(">Region</th>", divisional)
+        self.assertIn(">Division</th>", divisional)
 
     def test_summary_tab_uses_the_reporting_date(self):
         with patch.object(

@@ -312,11 +312,11 @@
 
         {% if summary.report_count %}
         <div class="breakdown-stack">
-          <section class="breakdown-card" aria-labelledby="zonalBreakdownHeading">
+          <section class="breakdown-card" aria-labelledby="zonalWorkforceHeading">
             <header class="breakdown-head">
               <div>
-                <span class="breakdown-kicker">01 · Zones</span>
-                <h3 id="zonalBreakdownHeading">Zonal breakdown</h3>
+                <span class="breakdown-kicker">01 · Zones · Workforce</span>
+                <h3 id="zonalWorkforceHeading">Zonal workforce &amp; locations</h3>
               </div>
               <span class="breakdown-count">{{ summary.zone_count }} zones</span>
             </header>
@@ -325,7 +325,7 @@
                 <thead>
                   <tr>
                     <th scope="col" class="summary-label">Zone</th>
-                    {% for metric in summary_metrics %}
+                    {% for metric in workforce_metrics %}
                     <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
                     {% endfor %}
                   </tr>
@@ -334,14 +334,14 @@
                   {% for zone in summary.zones %}
                   <tr>
                     <td class="summary-label">{{ zone.name }}</td>
-                    {% for metric in summary_metrics %}
+                    {% for metric in workforce_metrics %}
                     <td class="numeric">{{ zone.totals[metric.key] }}</td>
                     {% endfor %}
                   </tr>
                   {% endfor %}
                   <tr class="summary-overall">
                     <td class="summary-label">All zones</td>
-                    {% for metric in summary_metrics %}
+                    {% for metric in workforce_metrics %}
                     <td class="numeric">{{ summary.overall[metric.key] }}</td>
                     {% endfor %}
                   </tr>
@@ -350,11 +350,49 @@
             </div>
           </section>
 
-          <section class="breakdown-card" aria-labelledby="regionalBreakdownHeading">
+          <section class="breakdown-card" aria-labelledby="zonalMembershipHeading">
             <header class="breakdown-head">
               <div>
-                <span class="breakdown-kicker">02 · Regions</span>
-                <h3 id="regionalBreakdownHeading">Regional breakdown</h3>
+                <span class="breakdown-kicker">01 · Zones · Membership</span>
+                <h3 id="zonalMembershipHeading">Zonal membership</h3>
+              </div>
+              <span class="breakdown-count">{{ summary.zone_count }} zones</span>
+            </header>
+            <div class="summary-table-wrap">
+              <table class="breakdown-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="summary-label">Zone</th>
+                    {% for metric in membership_metrics %}
+                    <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
+                    {% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for zone in summary.zones %}
+                  <tr>
+                    <td class="summary-label">{{ zone.name }}</td>
+                    {% for metric in membership_metrics %}
+                    <td class="numeric">{{ zone.totals[metric.key] }}</td>
+                    {% endfor %}
+                  </tr>
+                  {% endfor %}
+                  <tr class="summary-overall">
+                    <td class="summary-label">All zones</td>
+                    {% for metric in membership_metrics %}
+                    <td class="numeric">{{ summary.overall[metric.key] }}</td>
+                    {% endfor %}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="breakdown-card" aria-labelledby="regionalWorkforceHeading">
+            <header class="breakdown-head">
+              <div>
+                <span class="breakdown-kicker">02 · Regions · Workforce</span>
+                <h3 id="regionalWorkforceHeading">Regional workforce &amp; locations</h3>
               </div>
               <span class="breakdown-count">{{ summary.region_count }} regions</span>
             </header>
@@ -362,9 +400,8 @@
               <table class="breakdown-table">
                 <thead>
                   <tr>
-                    <th scope="col" class="summary-label">Zone</th>
-                    <th scope="col" class="breakdown-secondary">Region</th>
-                    {% for metric in summary_metrics %}
+                    <th scope="col" class="summary-label">Region</th>
+                    {% for metric in workforce_metrics %}
                     <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
                     {% endfor %}
                   </tr>
@@ -373,9 +410,8 @@
                   {% for zone in summary.zones %}
                   {% for region in zone.regions %}
                   <tr>
-                    <td class="summary-label">{{ zone.name }}</td>
-                    <td class="breakdown-secondary">{{ region.name }}</td>
-                    {% for metric in summary_metrics %}
+                    <td class="summary-label">{{ region.name }}</td>
+                    {% for metric in workforce_metrics %}
                     <td class="numeric">{{ region.totals[metric.key] }}</td>
                     {% endfor %}
                   </tr>
@@ -383,8 +419,7 @@
                   {% endfor %}
                   <tr class="summary-overall">
                     <td class="summary-label">All regions</td>
-                    <td class="breakdown-secondary"></td>
-                    {% for metric in summary_metrics %}
+                    {% for metric in workforce_metrics %}
                     <td class="numeric">{{ summary.overall[metric.key] }}</td>
                     {% endfor %}
                   </tr>
@@ -393,11 +428,51 @@
             </div>
           </section>
 
-          <section class="breakdown-card" aria-labelledby="divisionalBreakdownHeading">
+          <section class="breakdown-card" aria-labelledby="regionalMembershipHeading">
             <header class="breakdown-head">
               <div>
-                <span class="breakdown-kicker">03 · Divisions</span>
-                <h3 id="divisionalBreakdownHeading">Divisional breakdown</h3>
+                <span class="breakdown-kicker">02 · Regions · Membership</span>
+                <h3 id="regionalMembershipHeading">Regional membership</h3>
+              </div>
+              <span class="breakdown-count">{{ summary.region_count }} regions</span>
+            </header>
+            <div class="summary-table-wrap">
+              <table class="breakdown-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="summary-label">Region</th>
+                    {% for metric in membership_metrics %}
+                    <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
+                    {% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for zone in summary.zones %}
+                  {% for region in zone.regions %}
+                  <tr>
+                    <td class="summary-label">{{ region.name }}</td>
+                    {% for metric in membership_metrics %}
+                    <td class="numeric">{{ region.totals[metric.key] }}</td>
+                    {% endfor %}
+                  </tr>
+                  {% endfor %}
+                  {% endfor %}
+                  <tr class="summary-overall">
+                    <td class="summary-label">All regions</td>
+                    {% for metric in membership_metrics %}
+                    <td class="numeric">{{ summary.overall[metric.key] }}</td>
+                    {% endfor %}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="breakdown-card" aria-labelledby="divisionalWorkforceHeading">
+            <header class="breakdown-head">
+              <div>
+                <span class="breakdown-kicker">03 · Divisions · Workforce</span>
+                <h3 id="divisionalWorkforceHeading">Divisional workforce &amp; locations</h3>
               </div>
               <span class="breakdown-count">{{ summary.division_count }} divisions</span>
             </header>
@@ -405,10 +480,8 @@
               <table class="breakdown-table">
                 <thead>
                   <tr>
-                    <th scope="col" class="summary-label">Zone</th>
-                    <th scope="col" class="breakdown-secondary">Region</th>
-                    <th scope="col" class="breakdown-secondary">Division</th>
-                    {% for metric in summary_metrics %}
+                    <th scope="col" class="summary-label">Division</th>
+                    {% for metric in workforce_metrics %}
                     <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
                     {% endfor %}
                   </tr>
@@ -418,10 +491,8 @@
                   {% for region in zone.regions %}
                   {% for division in region.divisions %}
                   <tr>
-                    <td class="summary-label">{{ zone.name }}</td>
-                    <td class="breakdown-secondary">{{ region.name }}</td>
-                    <td class="breakdown-secondary"><strong>{{ division.name }}</strong></td>
-                    {% for metric in summary_metrics %}
+                    <td class="summary-label"><strong>{{ division.name }}</strong></td>
+                    {% for metric in workforce_metrics %}
                     <td class="numeric">{{ division.totals[metric.key] }}</td>
                     {% endfor %}
                   </tr>
@@ -430,9 +501,49 @@
                   {% endfor %}
                   <tr class="summary-overall">
                     <td class="summary-label">All divisions</td>
-                    <td class="breakdown-secondary"></td>
-                    <td class="breakdown-secondary"></td>
-                    {% for metric in summary_metrics %}
+                    {% for metric in workforce_metrics %}
+                    <td class="numeric">{{ summary.overall[metric.key] }}</td>
+                    {% endfor %}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="breakdown-card" aria-labelledby="divisionalMembershipHeading">
+            <header class="breakdown-head">
+              <div>
+                <span class="breakdown-kicker">03 · Divisions · Membership</span>
+                <h3 id="divisionalMembershipHeading">Divisional membership</h3>
+              </div>
+              <span class="breakdown-count">{{ summary.division_count }} divisions</span>
+            </header>
+            <div class="summary-table-wrap">
+              <table class="breakdown-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="summary-label">Division</th>
+                    {% for metric in membership_metrics %}
+                    <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
+                    {% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for zone in summary.zones %}
+                  {% for region in zone.regions %}
+                  {% for division in region.divisions %}
+                  <tr>
+                    <td class="summary-label"><strong>{{ division.name }}</strong></td>
+                    {% for metric in membership_metrics %}
+                    <td class="numeric">{{ division.totals[metric.key] }}</td>
+                    {% endfor %}
+                  </tr>
+                  {% endfor %}
+                  {% endfor %}
+                  {% endfor %}
+                  <tr class="summary-overall">
+                    <td class="summary-label">All divisions</td>
+                    {% for metric in membership_metrics %}
                     <td class="numeric">{{ summary.overall[metric.key] }}</td>
                     {% endfor %}
                   </tr>

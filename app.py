@@ -335,13 +335,16 @@ SUMMARY_SUM_FIELDS = (
     "online_female",
 )
 
-SUMMARY_METRICS = (
+WORKFORCE_METRICS = (
     {"key": "reports", "label": "Reports", "title": "Submitted reports"},
     {"key": "total_locations", "label": "Locations", "title": "Church locations"},
     {"key": "total_pastors", "label": "Pastors", "title": "Pastors"},
     {"key": "workers_brothers", "label": "W. Brothers", "title": "Church workers — Brothers"},
     {"key": "workers_sisters", "label": "W. Sisters", "title": "Church workers — Sisters"},
     {"key": "total_workers", "label": "W. Total", "title": "Church workers — Total"},
+)
+
+MEMBERSHIP_METRICS = (
     {"key": "adults_male", "label": "Adults M", "title": "Adults — Male"},
     {"key": "adults_female", "label": "Adults F", "title": "Adults — Female"},
     {"key": "youths_male", "label": "Youths M", "title": "Youths — Male"},
@@ -356,6 +359,8 @@ SUMMARY_METRICS = (
     {"key": "online_total", "label": "Online total", "title": "Online attendance"},
     {"key": "grand_total", "label": "Grand total", "title": "Grand total"},
 )
+
+SUMMARY_METRICS = WORKFORCE_METRICS + MEMBERSHIP_METRICS
 
 
 def _empty_summary_totals():
@@ -735,6 +740,8 @@ def admin():
         missing=missing,
         summary=summary,
         summary_metrics=SUMMARY_METRICS,
+        workforce_metrics=WORKFORCE_METRICS,
+        membership_metrics=MEMBERSHIP_METRICS,
         latest_report_id=latest_report_id,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,
