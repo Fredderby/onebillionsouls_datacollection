@@ -101,8 +101,20 @@ CREATE TABLE IF NOT EXISTS attendance_reports (
     online_male     INT NOT NULL DEFAULT 0,
     online_female   INT NOT NULL DEFAULT 0,
     reporting_date  DATE NOT NULL,
-    submitted_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    submitted_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_attendance_report_division (reporting_date, zone, region, division)
 )
+"""
+
+DUPLICATE_INDEX_NAME = "uniq_attendance_report_division"
+DUPLICATE_REPORT_MESSAGE = (
+    "This division has already submitted a report for this date. "
+    "Please contact the admin if you need to correct it."
+)
+EXISTING_REPORT_SQL = """
+SELECT id FROM attendance_reports
+WHERE zone = %s AND region = %s AND division = %s AND reporting_date = %s
+LIMIT 1
 """
 
 DELETE_REPORT_SQL = "DELETE FROM attendance_reports WHERE id = %s"
@@ -153,6 +165,36 @@ def get_connection():
     return mysql.connector.connect(**DB_CONFIG)
 
 
+def ensure_unique_report_index(cursor):
+    """Add the one-report-per-division index without deleting existing data."""
+    cursor.execute(
+        """SELECT COUNT(*) FROM information_schema.STATISTICS
+           WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s AND INDEX_NAME = %s""",
+        (DB_CONFIG["database"], "attendance_reports", DUPLICATE_INDEX_NAME),
+    )
+    if cursor.fetchone()[0]:
+        return True
+
+    cursor.execute(
+        """SELECT COUNT(*) FROM (
+               SELECT 1 FROM attendance_reports
+               GROUP BY reporting_date, zone, region, division
+               HAVING COUNT(*) > 1
+           ) AS duplicate_divisions"""
+    )
+    if cursor.fetchone()[0]:
+        app.logger.warning(
+            "Unique report index not created: duplicate divisions already exist."
+        )
+        return False
+
+    cursor.execute(
+        f"ALTER TABLE attendance_reports ADD UNIQUE KEY {DUPLICATE_INDEX_NAME} "
+        "(reporting_date, zone, region, division)"
+    )
+    return True
+
+
 def init_db():
     """Create the table on startup; keep the app usable if the DB is offline."""
     try:
@@ -179,6 +221,7 @@ def init_db():
                         f"ALTER TABLE attendance_reports "
                         f"ADD COLUMN {column} {definition}"
                     )
+            ensure_unique_report_index(cursor)
             connection.commit()
             cursor.close()
         finally:
@@ -282,21 +325,41 @@ def submit():
     ]
 
     connection = None
+    cursor = None
     try:
         connection = get_connection()
         cursor = connection.cursor()
+        cursor.execute(
+            EXISTING_REPORT_SQL,
+            (
+                values["zone"],
+                values["region"],
+                values["division"],
+                REPORTING_DATE.isoformat(),
+            ),
+        )
+        if cursor.fetchone() is not None:
+            return (
+                jsonify({"ok": False, "message": DUPLICATE_REPORT_MESSAGE}),
+                409,
+            )
+
         cursor.execute(INSERT_SQL, tuple(params))
         new_id = cursor.lastrowid
         connection.commit()
-        cursor.close()
         return jsonify({"ok": True, "id": new_id}), 201
     except Exception as exc:  # noqa: BLE001 - never leak DB details to the client
-        app.logger.exception("Failed to save submission: %s", exc)
         if connection is not None:
             try:
                 connection.rollback()
             except Exception:  # noqa: BLE001
                 pass
+        if getattr(exc, "errno", None) == 1062:
+            return (
+                jsonify({"ok": False, "message": DUPLICATE_REPORT_MESSAGE}),
+                409,
+            )
+        app.logger.exception("Failed to save submission: %s", exc)
         return (
             jsonify(
                 {
@@ -307,6 +370,11 @@ def submit():
             500,
         )
     finally:
+        if cursor is not None:
+            try:
+                cursor.close()
+            except Exception:  # noqa: BLE001
+                pass
         if connection is not None:
             try:
                 connection.close()
