@@ -129,6 +129,7 @@
           <form method="post" id="deleteForm" class="admin-dialog-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
             <input type="hidden" name="q" value="{{ query }}" />
+            <input type="hidden" name="tab" value="reports" />
             <div class="admin-dialog-icon" aria-hidden="true">!</div>
             <h2 id="deleteDialogTitle">Delete this report?</h2>
             <p>You are about to permanently delete the report for <strong id="deleteTarget"></strong>. This cannot be undone.</p>
@@ -607,30 +608,43 @@
         <div class="admin-alert" role="alert">{{ data_error }}</div>
         {% endif %}
 
-        {% if duplicates %}
+        {% if deleted %}
+        <div class="admin-alert admin-alert-success" role="status">Report deleted.</div>
+        {% endif %}
+
+        {% if duplicate_reports %}
         <div class="admin-table-wrap">
           <table class="admin-table duplicate-table">
             <thead>
               <tr>
+                <th scope="col">Report</th>
                 <th scope="col">Zone</th>
                 <th scope="col">Region</th>
                 <th scope="col">Division</th>
-                <th scope="col" class="numeric">Submissions</th>
-                <th scope="col">Report IDs</th>
-                <th scope="col">First submitted</th>
-                <th scope="col">Latest submitted</th>
+                <th scope="col" class="numeric">In person</th>
+                <th scope="col" class="numeric">Grand total</th>
+                <th scope="col">Submitted</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {% for item in duplicates %}
+              {% for item in duplicate_reports %}
+              {% set in_person = item['adults_male'] + item['adults_female'] + item['youths_male'] + item['youths_female'] + item['ypf_male'] + item['ypf_female'] + item['children_boys'] + item['children_girls'] %}
+              {% set online = item['online_male'] + item['online_female'] %}
               <tr>
-                <td data-label="Zone">{{ item.zone }}</td>
-                <td data-label="Region">{{ item.region }}</td>
-                <td data-label="Division"><strong>{{ item.division }}</strong></td>
-                <td class="numeric" data-label="Submissions"><span class="duplicate-badge">{{ item.count }} submissions</span></td>
-                <td data-label="Report IDs">{{ item.report_ids|join(', ') }}</td>
-                <td data-label="First submitted">{{ item.first_submitted }}</td>
-                <td data-label="Latest submitted">{{ item.last_submitted }}</td>
+                <td data-label="Report"><strong>#{{ item['id'] }}</strong></td>
+                <td data-label="Zone">{{ item['zone'] }}</td>
+                <td data-label="Region">{{ item['region'] }}</td>
+                <td data-label="Division">
+                  <strong>{{ item['division'] }}</strong>
+                  <span class="duplicate-badge">{{ item['duplicate_count'] }} in division</span>
+                </td>
+                <td class="numeric" data-label="In person">{{ in_person }}</td>
+                <td class="numeric total" data-label="Grand total">{{ in_person + online }}</td>
+                <td data-label="Submitted">{{ item['submitted_at'] }}</td>
+                <td class="actions" data-label="Actions">
+                  <button type="button" class="admin-btn admin-btn-danger delete-trigger" data-delete-action="{{ url_for('admin_delete_report', report_id=item['id']) }}" data-delete-label="report #{{ item['id'] }} for {{ item['division'] }}" aria-haspopup="dialog">Delete</button>
+                </td>
               </tr>
               {% endfor %}
             </tbody>
@@ -639,6 +653,21 @@
         {% else %}
         <p class="admin-empty">No duplicate divisions found for this date.</p>
         {% endif %}
+
+        <dialog id="deleteDialog" class="admin-dialog" aria-labelledby="deleteDialogTitle">
+          <form method="post" id="deleteForm" class="admin-dialog-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <input type="hidden" name="q" value="{{ query }}" />
+            <input type="hidden" name="tab" value="duplicates" />
+            <div class="admin-dialog-icon" aria-hidden="true">!</div>
+            <h2 id="deleteDialogTitle">Delete this report?</h2>
+            <p>You are about to permanently delete <strong id="deleteTarget"></strong>. This cannot be undone.</p>
+            <div class="admin-dialog-actions">
+              <button type="button" class="admin-btn admin-btn-quiet" id="cancelDeleteBtn">Cancel</button>
+              <button type="submit" class="admin-btn admin-btn-danger" id="confirmDeleteBtn">Delete report</button>
+            </div>
+          </form>
+        </dialog>
       </section>
       {% else %}
       <section class="admin-panel" aria-labelledby="defaultersHeading">

@@ -728,6 +728,27 @@ def find_duplicate_divisions(rows):
     return duplicates
 
 
+def find_duplicate_reports(rows):
+    """Return every report row that belongs to a division with duplicates."""
+    groups = find_duplicate_divisions(rows)
+    counts = {
+        (group["zone"], group["region"], group["division"]): group["count"]
+        for group in groups
+    }
+    entries = []
+    for row in rows:
+        zone = str(row.get("zone") or "")
+        region = str(row.get("region") or "")
+        division = str(row.get("division") or "")
+        key = (zone, region, division)
+        if key not in counts:
+            continue
+        entry = dict(row)
+        entry["duplicate_count"] = counts[key]
+        entries.append(entry)
+    return entries
+
+
 def fetch_submitted_pairs(reporting_date):
     """Return (zone, region, division) tuples submitted for one report date."""
     connection = None
@@ -831,6 +852,7 @@ def admin():
     missing = []
     summary = None
     duplicates = []
+    duplicate_reports = []
     latest_report_id = 0
     data_error = None
     try:
@@ -842,9 +864,9 @@ def admin():
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )
         elif tab == "duplicates":
-            duplicates = find_duplicate_divisions(
-                fetch_reports_for_date(REPORTING_DATE.isoformat())
-            )
+            report_rows = fetch_reports_for_date(REPORTING_DATE.isoformat())
+            duplicates = find_duplicate_divisions(report_rows)
+            duplicate_reports = find_duplicate_reports(report_rows)
         else:
             pairs = fetch_submitted_pairs(REPORTING_DATE.isoformat())
             missing = find_defaulters(REPORTING_DATE.isoformat(), pairs)
@@ -854,6 +876,7 @@ def admin():
         missing = []
         summary = None
         duplicates = []
+        duplicate_reports = []
         latest_report_id = 0
         data_error = "Could not load reports. Check the database connection and try again."
 
@@ -869,6 +892,7 @@ def admin():
         membership_metrics=MEMBERSHIP_METRICS,
         total_groups=TOTAL_GROUPS,
         duplicates=duplicates,
+        duplicate_reports=duplicate_reports,
         latest_report_id=latest_report_id,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,
@@ -924,6 +948,9 @@ def admin_delete_report(report_id):
         return Response("Invalid form token.", status=400, mimetype="text/plain")
 
     query = request.form.get("q", "").strip()
+    return_tab = request.form.get("tab", "reports")
+    if return_tab not in ("reports", "duplicates"):
+        return_tab = "reports"
     connection = None
     try:
         connection = get_connection()
@@ -945,7 +972,7 @@ def admin_delete_report(report_id):
             except Exception:  # noqa: BLE001
                 pass
 
-    return redirect(url_for("admin", tab="reports", q=query, deleted=1))
+    return redirect(url_for("admin", tab=return_tab, q=query, deleted=1))
 
 
 @app.route("/admin/export.csv")

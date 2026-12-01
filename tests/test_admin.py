@@ -494,10 +494,12 @@ class AdminPagesTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertIn("Duplicate divisions", html)
         self.assertIn("Weija", html)
-        self.assertIn("2 submissions", html)
-        self.assertIn("7, 8", html)
+        self.assertIn("2 in division", html)
         self.assertIn("2026-11-26 18:00:00", html)
         self.assertIn("2026-11-26 19:00:00", html)
+        self.assertIn("delete-trigger", html)
+        self.assertGreaterEqual(html.count("delete-trigger"), 2)
+        self.assertIn('id="deleteTarget"', html)
 
     def test_totals_tab_renders_grouped_kpi_cards(self):
         with patch.object(
@@ -688,6 +690,21 @@ class AdminDeleteTests(unittest.TestCase):
         )
         follow_up = self.client.get(response.headers["Location"])
         self.assertIn(b"Report deleted.", follow_up.data)
+
+    def test_delete_can_return_to_the_duplicates_tab(self):
+        token = self.csrf_token()
+        calls = []
+
+        with patch.object(
+            attendance_app, "get_connection", return_value=self.delete_connection(calls)
+        ):
+            response = self.client.post(
+                "/admin/reports/7/delete",
+                data={"csrf_token": token, "q": "", "tab": "duplicates"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("tab=duplicates", response.headers["Location"])
 
     def test_delete_rejects_an_invalid_csrf_token(self):
         self.csrf_token()
