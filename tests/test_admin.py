@@ -483,6 +483,22 @@ class AdminPagesTests(unittest.TestCase):
         self.assertNotIn(">Region</th>", divisional)
         self.assertIn(">Division</th>", divisional)
 
+    def test_duplicates_tab_lists_duplicate_divisions(self):
+        second = dict(SAMPLE_ROW, id=8, submitted_at="2026-11-26 19:00:00")
+        with patch.object(
+            attendance_app, "fetch_reports_for_date", return_value=[SAMPLE_ROW, second]
+        ):
+            response = self.client.get("/admin?tab=duplicates")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Duplicate divisions", html)
+        self.assertIn("Weija", html)
+        self.assertIn("2 submissions", html)
+        self.assertIn("7, 8", html)
+        self.assertIn("2026-11-26 18:00:00", html)
+        self.assertIn("2026-11-26 19:00:00", html)
+
     def test_totals_tab_renders_grouped_kpi_cards(self):
         with patch.object(
             attendance_app, "fetch_reports_for_date", return_value=[SAMPLE_ROW]

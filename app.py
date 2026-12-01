@@ -684,6 +684,50 @@ def fetch_reports_after_id(after_id):
                 pass
 
 
+def find_duplicate_divisions(rows):
+    """Return divisions with more than one submission, with IDs and timestamps."""
+    groups = {}
+    for row in rows:
+        zone = str(row.get("zone") or "")
+        region = str(row.get("region") or "")
+        division = str(row.get("division") or "")
+        key = (zone, region, division)
+        group = groups.setdefault(
+            key,
+            {
+                "zone": zone,
+                "region": region,
+                "division": division,
+                "count": 0,
+                "report_ids": [],
+                "submitted_at": [],
+            },
+        )
+        group["count"] += 1
+        group["report_ids"].append(row.get("id"))
+        group["submitted_at"].append(str(row.get("submitted_at") or ""))
+
+    duplicates = []
+    for group in sorted(groups.values(), key=lambda item: (item["zone"], item["region"], item["division"])):
+        if group["count"] <= 1:
+            continue
+        submitted = sorted(value for value in group["submitted_at"] if value)
+        duplicates.append(
+            {
+                "zone": group["zone"],
+                "region": group["region"],
+                "division": group["division"],
+                "count": group["count"],
+                "report_ids": sorted(
+                    int(value) for value in group["report_ids"] if value is not None
+                ),
+                "first_submitted": submitted[0] if submitted else "",
+                "last_submitted": submitted[-1] if submitted else "",
+            }
+        )
+    return duplicates
+
+
 def fetch_submitted_pairs(reporting_date):
     """Return (zone, region, division) tuples submitted for one report date."""
     connection = None
@@ -779,13 +823,14 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters", "summary", "breakdown", "totals"):
+    if tab not in ("reports", "defaulters", "summary", "breakdown", "totals", "duplicates"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
     rows = []
     missing = []
     summary = None
+    duplicates = []
     latest_report_id = 0
     data_error = None
     try:
@@ -796,6 +841,10 @@ def admin():
             summary = aggregate_reports(
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )
+        elif tab == "duplicates":
+            duplicates = find_duplicate_divisions(
+                fetch_reports_for_date(REPORTING_DATE.isoformat())
+            )
         else:
             pairs = fetch_submitted_pairs(REPORTING_DATE.isoformat())
             missing = find_defaulters(REPORTING_DATE.isoformat(), pairs)
@@ -804,6 +853,7 @@ def admin():
         rows = []
         missing = []
         summary = None
+        duplicates = []
         latest_report_id = 0
         data_error = "Could not load reports. Check the database connection and try again."
 
@@ -818,6 +868,7 @@ def admin():
         workforce_metrics=WORKFORCE_METRICS,
         membership_metrics=MEMBERSHIP_METRICS,
         total_groups=TOTAL_GROUPS,
+        duplicates=duplicates,
         latest_report_id=latest_report_id,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,

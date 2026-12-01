@@ -33,6 +33,7 @@
         <a class="admin-tab{% if tab == 'summary' %} active{% endif %}" href="{{ url_for('admin', tab='summary') }}"{% if tab == 'summary' %} aria-current="page"{% endif %}>Summary</a>
         <a class="admin-tab{% if tab == 'breakdown' %} active{% endif %}" href="{{ url_for('admin', tab='breakdown') }}"{% if tab == 'breakdown' %} aria-current="page"{% endif %}>Breakdown</a>
         <a class="admin-tab{% if tab == 'totals' %} active{% endif %}" href="{{ url_for('admin', tab='totals') }}"{% if tab == 'totals' %} aria-current="page"{% endif %}>Totals</a>
+        <a class="admin-tab{% if tab == 'duplicates' %} active{% endif %}" href="{{ url_for('admin', tab='duplicates') }}"{% if tab == 'duplicates' %} aria-current="page"{% endif %}>Duplicates</a>
       </nav>
 
       {% if tab == 'reports' %}
@@ -590,6 +591,53 @@
           </section>
           {% endfor %}
         </div>
+        {% endif %}
+      </section>
+      {% elif tab == 'duplicates' %}
+      <section class="admin-panel duplicates-panel" aria-labelledby="duplicatesHeading">
+        <div class="admin-panel-head">
+          <div>
+            <h2 id="duplicatesHeading">Duplicate divisions</h2>
+            <p>{{ duplicates|length }} divisions with more than one submission · {{ reporting_date }}</p>
+          </div>
+          <span class="admin-count">{{ duplicates|length }} flagged</span>
+        </div>
+
+        {% if data_error %}
+        <div class="admin-alert" role="alert">{{ data_error }}</div>
+        {% endif %}
+
+        {% if duplicates %}
+        <div class="admin-table-wrap">
+          <table class="admin-table duplicate-table">
+            <thead>
+              <tr>
+                <th scope="col">Zone</th>
+                <th scope="col">Region</th>
+                <th scope="col">Division</th>
+                <th scope="col" class="numeric">Submissions</th>
+                <th scope="col">Report IDs</th>
+                <th scope="col">First submitted</th>
+                <th scope="col">Latest submitted</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in duplicates %}
+              <tr>
+                <td data-label="Zone">{{ item.zone }}</td>
+                <td data-label="Region">{{ item.region }}</td>
+                <td data-label="Division"><strong>{{ item.division }}</strong></td>
+                <td class="numeric" data-label="Submissions"><span class="duplicate-badge">{{ item.count }} submissions</span></td>
+                <td data-label="Report IDs">{{ item.report_ids|join(', ') }}</td>
+                <td data-label="First submitted">{{ item.first_submitted }}</td>
+                <td data-label="Latest submitted">{{ item.last_submitted }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="admin-empty">No duplicate divisions found for this date.</p>
         {% endif %}
       </section>
       {% else %}
