@@ -34,6 +34,7 @@
         <a class="admin-tab{% if tab == 'breakdown' %} active{% endif %}" href="{{ url_for('admin', tab='breakdown') }}"{% if tab == 'breakdown' %} aria-current="page"{% endif %}>Breakdown</a>
         <a class="admin-tab{% if tab == 'totals' %} active{% endif %}" href="{{ url_for('admin', tab='totals') }}"{% if tab == 'totals' %} aria-current="page"{% endif %}>Totals</a>
         <a class="admin-tab{% if tab == 'duplicates' %} active{% endif %}" href="{{ url_for('admin', tab='duplicates') }}"{% if tab == 'duplicates' %} aria-current="page"{% endif %}>Duplicates</a>
+        <a class="admin-tab{% if tab == 'repair' %} active{% endif %}" href="{{ url_for('admin', tab='repair') }}"{% if tab == 'repair' %} aria-current="page"{% endif %}>Repair</a>
       </nav>
 
       {% if tab == 'reports' %}
@@ -668,6 +669,57 @@
             </div>
           </form>
         </dialog>
+      </section>
+      {% elif tab == 'repair' %}
+      <section class="admin-panel repair-panel" aria-labelledby="repairHeading">
+        <div class="admin-panel-head">
+          <div>
+            <h2 id="repairHeading">Missing data repair</h2>
+            <p>{{ repair_reports|length }} submitted reports need attention · {{ reporting_date }}</p>
+          </div>
+          <span class="admin-count">{{ repair_reports|length }} to repair</span>
+        </div>
+
+        {% if saved %}
+        <div class="admin-alert admin-alert-success" role="status">Report updated.</div>
+        {% endif %}
+
+        {% if data_error %}
+        <div class="admin-alert" role="alert">{{ data_error }}</div>
+        {% endif %}
+
+        {% if repair_reports %}
+        <div class="admin-table-wrap">
+          <table class="admin-table repair-table">
+            <thead>
+              <tr>
+                <th scope="col">Report</th>
+                <th scope="col">Zone</th>
+                <th scope="col">Region</th>
+                <th scope="col">Division</th>
+                <th scope="col">Missing</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in repair_reports %}
+              <tr>
+                <td data-label="Report"><strong>#{{ item['id'] }}</strong></td>
+                <td data-label="Zone">{{ item['zone'] }}</td>
+                <td data-label="Region">{{ item['region'] }}</td>
+                <td data-label="Division"><strong>{{ item['division'] }}</strong></td>
+                <td data-label="Missing"><span class="repair-missing">{{ item['missing_labels'] }}</span></td>
+                <td class="actions" data-label="Actions">
+                  <a class="admin-btn admin-btn-accent" href="{{ url_for('admin_edit_report', report_id=item['id']) }}">Edit</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="admin-empty">No submitted reports currently need repair.</p>
+        {% endif %}
       </section>
       {% else %}
       <section class="admin-panel" aria-labelledby="defaultersHeading">

@@ -325,6 +325,38 @@ class AdminAuthTests(unittest.TestCase):
         self.assertEqual(rows[1][rows[0].index("workers_total")], "8")
 
 
+class RepairDetectionTests(unittest.TestCase):
+    def test_flags_locations_and_people_groups_only_when_missing(self):
+        complete = dict(
+            SAMPLE_ROW,
+            total_locations=2,
+            adults_male=1,
+            adults_female=1,
+            youths_male=1,
+            youths_female=1,
+            ypf_male=0,
+            ypf_female=0,
+        )
+        missing = dict(
+            SAMPLE_ROW,
+            id=9,
+            division="Missing div",
+            total_locations=0,
+            adults_male=0,
+            adults_female=0,
+            youths_male=0,
+            youths_female=0,
+            ypf_male=0,
+            ypf_female=0,
+        )
+
+        result = attendance_app.find_reports_missing_data([complete, missing])
+
+        self.assertEqual([row["id"] for row in result], [9])
+        self.assertIn("Locations", result[0]["missing_labels"])
+        self.assertIn("Adults/Youths/YPF", result[0]["missing_labels"])
+
+
 class AdminPagesTests(unittest.TestCase):
     def setUp(self):
         self.client = attendance_app.app.test_client()
@@ -500,6 +532,93 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn("delete-trigger", html)
         self.assertGreaterEqual(html.count("delete-trigger"), 2)
         self.assertIn('id="deleteTarget"', html)
+
+    def test_repair_tab_lists_only_reports_with_missing_data(self):
+        missing = dict(
+            SAMPLE_ROW,
+            id=9,
+            division="Missing div",
+            total_locations=0,
+            adults_male=0,
+            adults_female=0,
+            youths_male=0,
+            youths_female=0,
+            ypf_male=0,
+            ypf_female=0,
+        )
+        with patch.object(
+            attendance_app, "fetch_reports_for_date", return_value=[SAMPLE_ROW, missing]
+        ):
+            response = self.client.get("/admin?tab=repair")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Missing data repair", html)
+        self.assertIn("Missing div", html)
+        self.assertNotIn("Weija</strong>", html)
+        self.assertIn("/admin/reports/9/edit", html)
+        self.assertIn("Locations", html)
+        self.assertIn("Adults/Youths/YPF", html)
+
+    def test_edit_report_form_renders_existing_values(self):
+        with patch.object(attendance_app, "fetch_report_by_id", return_value=SAMPLE_ROW):
+            response = self.client.get("/admin/reports/7/edit")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Edit report data", html)
+        self.assertIn("Weija", html)
+        self.assertIn('value="20"', html)
+        self.assertIn('name="csrf_token"', html)
+
+    def test_edit_report_updates_values_and_derives_total_workers(self):
+        statements = []
+
+        class Cursor:
+            def execute(self, sql, params=None):
+                statements.append((" ".join(str(sql).split()), params))
+
+            def close(self):
+                pass
+
+        class Connection:
+            def cursor(self, dictionary=False):
+                return Cursor()
+
+            def commit(self):
+                pass
+
+            def close(self):
+                pass
+
+        with self.client.session_transaction() as session:
+            session["csrf_token"] = "edit-token"
+
+        payload = {field: "1" for field in attendance_app.INTEGER_FIELDS}
+        payload.update(
+            {
+                "csrf_token": "edit-token",
+                "zone": SAMPLE_ROW["zone"],
+                "region": SAMPLE_ROW["region"],
+                "division": SAMPLE_ROW["division"],
+                "workers_brothers": "4",
+                "workers_sisters": "3",
+            }
+        )
+
+        with patch.object(
+            attendance_app, "fetch_report_by_id", return_value=SAMPLE_ROW
+        ), patch.object(attendance_app, "get_connection", return_value=Connection()):
+            response = self.client.post("/admin/reports/7/edit", data=payload)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("tab=repair", response.headers["Location"])
+        self.assertEqual(len(statements), 1)
+        sql, params = statements[0]
+        self.assertTrue(sql.startswith("UPDATE attendance_reports SET"))
+        self.assertIn("total_workers=%s", sql)
+        self.assertIn(7, params)
+        self.assertEqual(params[-1], 7)
 
     def test_totals_tab_renders_grouped_kpi_cards(self):
         with patch.object(

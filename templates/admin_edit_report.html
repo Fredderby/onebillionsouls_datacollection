@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Repair missing membership report data." />
+    <title>Edit report · Membership Report</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;family=Newsreader:opsz,wght@6..72,600&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+  </head>
+  <body class="admin-page">
+    <main class="page admin-edit-page">
+      <header class="admin-topbar">
+        <div class="admin-identity">
+          <img class="crest" src="{{ url_for('logo') }}" alt="Deeper Life Bible Church crest" width="52" height="52" />
+          <div>
+            <p class="admin-kicker">Membership report</p>
+            <h1>Edit report data</h1>
+          </div>
+        </div>
+        <a class="admin-btn admin-btn-dark-quiet" href="{{ url_for('admin', tab='repair') }}">Back to repair</a>
+      </header>
+
+      <section class="admin-panel admin-edit-panel">
+        <div class="admin-panel-head">
+          <div>
+            <h2>{{ report['division'] }}</h2>
+            <p>{{ report['zone'] }} / {{ report['region'] }} · {{ report['reporting_date'] }}</p>
+          </div>
+          <span class="admin-count">Report #{{ report['id'] }}</span>
+        </div>
+
+        {% if errors.get('_form') %}
+        <div class="admin-alert" role="alert">{{ errors['_form'] }}</div>
+        {% endif %}
+
+        <form method="post" class="admin-edit-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="zone" value="{{ report['zone'] }}" />
+          <input type="hidden" name="region" value="{{ report['region'] }}" />
+          <input type="hidden" name="division" value="{{ report['division'] }}" />
+
+          {% for group in edit_groups %}
+          <fieldset class="admin-edit-group">
+            <legend>{{ group.title }}</legend>
+            <div class="admin-edit-grid">
+              {% for field in group.fields %}
+              <div class="admin-edit-field">
+                <label for="{{ field }}">{{ edit_field_labels[field] }}</label>
+                <input id="{{ field }}" name="{{ field }}" type="number" min="0" step="1" inputmode="numeric" value="{{ form_values[field] }}" required />
+                {% if errors.get(field) %}
+                <p class="admin-edit-error">{{ errors[field] }}</p>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </fieldset>
+          {% endfor %}
+
+          <div class="admin-edit-actions">
+            <a class="admin-btn" href="{{ url_for('admin', tab='repair') }}">Cancel</a>
+            <button type="submit" class="admin-btn admin-btn-accent">Save changes</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

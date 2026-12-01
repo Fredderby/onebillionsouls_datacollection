@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 from flask import (
     Flask,
     Response,
+    abort,
     jsonify,
     redirect,
     render_template,
@@ -378,6 +379,35 @@ MEMBERSHIP_METRICS = (
 
 SUMMARY_METRICS = WORKFORCE_METRICS + MEMBERSHIP_METRICS
 
+EDIT_FIELD_LABELS = {
+    "total_locations": "Church locations",
+    "total_pastors": "Pastors",
+    "workers_brothers": "Workers — Brothers",
+    "workers_sisters": "Workers — Sisters",
+    "adults_male": "Adults — Male",
+    "adults_female": "Adults — Female",
+    "youths_male": "Youths — Male",
+    "youths_female": "Youths — Female",
+    "ypf_male": "YPF — Male",
+    "ypf_female": "YPF — Female",
+    "children_boys": "Children — Boys",
+    "children_girls": "Children — Girls",
+    "online_male": "Online — Male",
+    "online_female": "Online — Female",
+}
+
+EDIT_GROUPS = (
+    {
+        "title": "Workforce & locations",
+        "fields": ("total_locations", "total_pastors", "workers_brothers", "workers_sisters"),
+    },
+    {"title": "Adults", "fields": ("adults_male", "adults_female")},
+    {"title": "Youths", "fields": ("youths_male", "youths_female")},
+    {"title": "YPF", "fields": ("ypf_male", "ypf_female")},
+    {"title": "Children", "fields": ("children_boys", "children_girls")},
+    {"title": "Online attendees", "fields": ("online_male", "online_female")},
+)
+
 TOTAL_GROUPS = (
     {
         "title": "Workforce & locations",
@@ -639,6 +669,55 @@ def fetch_reports_for_date(reporting_date):
                 pass
 
 
+def find_reports_missing_data(rows):
+    """Return reports missing locations or the whole Adult/Youth/YPF block."""
+    missing = []
+    for row in rows:
+        labels = []
+        if int(row.get("total_locations") or 0) == 0:
+            labels.append("Locations")
+        people_total = sum(
+            int(row.get(key) or 0)
+            for key in (
+                "adults_male",
+                "adults_female",
+                "youths_male",
+                "youths_female",
+                "ypf_male",
+                "ypf_female",
+            )
+        )
+        if people_total == 0:
+            labels.append("Adults/Youths/YPF")
+        if labels:
+            item = dict(row)
+            item["missing_labels"] = ", ".join(labels)
+            missing.append(item)
+    return missing
+
+
+def fetch_report_by_id(report_id):
+    """Return one report or None."""
+    columns = ", ".join(REPORT_COLUMNS)
+    connection = None
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            f"SELECT {columns} FROM attendance_reports WHERE id = %s",
+            (report_id,),
+        )
+        row = cursor.fetchone()
+        cursor.close()
+        return row
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
 def fetch_latest_report_id():
     """Return the highest report id, or zero when the table is empty."""
     connection = None
@@ -844,7 +923,7 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters", "summary", "breakdown", "totals", "duplicates"):
+    if tab not in ("reports", "defaulters", "summary", "breakdown", "totals", "duplicates", "repair"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
@@ -853,6 +932,7 @@ def admin():
     summary = None
     duplicates = []
     duplicate_reports = []
+    repair_reports = []
     latest_report_id = 0
     data_error = None
     try:
@@ -867,6 +947,10 @@ def admin():
             report_rows = fetch_reports_for_date(REPORTING_DATE.isoformat())
             duplicates = find_duplicate_divisions(report_rows)
             duplicate_reports = find_duplicate_reports(report_rows)
+        elif tab == "repair":
+            repair_reports = find_reports_missing_data(
+                fetch_reports_for_date(REPORTING_DATE.isoformat())
+            )
         else:
             pairs = fetch_submitted_pairs(REPORTING_DATE.isoformat())
             missing = find_defaulters(REPORTING_DATE.isoformat(), pairs)
@@ -877,6 +961,7 @@ def admin():
         summary = None
         duplicates = []
         duplicate_reports = []
+        repair_reports = []
         latest_report_id = 0
         data_error = "Could not load reports. Check the database connection and try again."
 
@@ -893,12 +978,75 @@ def admin():
         total_groups=TOTAL_GROUPS,
         duplicates=duplicates,
         duplicate_reports=duplicate_reports,
+        repair_reports=repair_reports,
         latest_report_id=latest_report_id,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,
         csrf_token=admin_csrf_token(),
         deleted=request.args.get("deleted") == "1",
+        saved=request.args.get("saved") == "1",
     )
+
+
+@app.route("/admin/reports/<int:report_id>/edit", methods=["GET", "POST"])
+def admin_edit_report(report_id):
+    gate = require_admin()
+    if gate is not None:
+        return gate
+
+    report = fetch_report_by_id(report_id)
+    if not report:
+        abort(404)
+
+    errors = {}
+    form_values = dict(report)
+    if request.method == "POST":
+        submitted_token = request.form.get("csrf_token", "")
+        expected_token = session.get("csrf_token", "")
+        if not expected_token or not secure_compare(submitted_token, expected_token):
+            return Response("Invalid form token.", status=400, mimetype="text/plain")
+
+        payload = request.form.to_dict()
+        payload.pop("csrf_token", None)
+        values, errors = validate(payload)
+        if not errors:
+            total_workers = values["workers_brothers"] + values["workers_sisters"]
+            assignments = ", ".join(f"{field}=%s" for field in INTEGER_FIELDS)
+            params = [values[field] for field in INTEGER_FIELDS]
+            params.extend([total_workers, report_id])
+            connection = None
+            try:
+                connection = get_connection()
+                cursor = connection.cursor()
+                cursor.execute(
+                    f"UPDATE attendance_reports SET {assignments}, total_workers=%s WHERE id=%s",
+                    tuple(params),
+                )
+                connection.commit()
+                cursor.close()
+            except Exception as exc:  # noqa: BLE001
+                app.logger.warning("Could not update report %s: %s", report_id, exc)
+                errors["_form"] = "Could not save this report. Check the database connection and try again."
+            finally:
+                if connection is not None:
+                    try:
+                        connection.close()
+                    except Exception:  # noqa: BLE001
+                        pass
+            if not errors:
+                return redirect(url_for("admin", tab="repair", saved=1))
+        form_values = {**report, **payload}
+
+    return render_template(
+        "admin_edit_report.html",
+        report=report,
+        form_values=form_values,
+        errors=errors,
+        edit_groups=EDIT_GROUPS,
+        edit_field_labels=EDIT_FIELD_LABELS,
+        reporting_date=REPORTING_LABEL,
+        csrf_token=admin_csrf_token(),
+    ), (503 if errors.get("_form") else 200)
 
 
 @app.route("/admin/updates")
