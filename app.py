@@ -121,6 +121,26 @@ INSERT INTO attendance_reports (
 ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0, 0, %s, %s, %s, %s, %s, %s)
 """
 
+REQUIRED_COLUMN_DDL = {
+    "total_locations": "INT NOT NULL DEFAULT 0",
+    "total_pastors": "INT NOT NULL DEFAULT 0",
+    "total_workers": "INT NOT NULL DEFAULT 0",
+    "workers_brothers": "INT NOT NULL DEFAULT 0",
+    "workers_sisters": "INT NOT NULL DEFAULT 0",
+    "adults_male": "INT NOT NULL DEFAULT 0",
+    "adults_female": "INT NOT NULL DEFAULT 0",
+    "youths_male": "INT NOT NULL DEFAULT 0",
+    "youths_female": "INT NOT NULL DEFAULT 0",
+    "ypf_male": "INT NOT NULL DEFAULT 0",
+    "ypf_female": "INT NOT NULL DEFAULT 0",
+    "campus_male": "INT NOT NULL DEFAULT 0",
+    "campus_female": "INT NOT NULL DEFAULT 0",
+    "children_boys": "INT NOT NULL DEFAULT 0",
+    "children_girls": "INT NOT NULL DEFAULT 0",
+    "online_male": "INT NOT NULL DEFAULT 0",
+    "online_female": "INT NOT NULL DEFAULT 0",
+}
+
 
 def get_connection():
     """Open a MySQL connection, raising a clear error if .env is incomplete."""
@@ -152,16 +172,11 @@ def init_db():
                     "ALTER TABLE attendance_reports "
                     "MODIFY COLUMN total_online INT NOT NULL DEFAULT 0"
                 )
-            for column in (
-                "online_male",
-                "online_female",
-                "workers_brothers",
-                "workers_sisters",
-            ):
+            for column, definition in REQUIRED_COLUMN_DDL.items():
                 if column not in existing_columns:
                     cursor.execute(
                         f"ALTER TABLE attendance_reports "
-                        f"ADD COLUMN {column} INT NOT NULL DEFAULT 0"
+                        f"ADD COLUMN {column} {definition}"
                     )
             connection.commit()
             cursor.close()
