@@ -518,7 +518,7 @@ class AdminPagesTests(unittest.TestCase):
     def test_breakdown_tab_has_print_button_and_executive_header(self):
         with patch.object(
             attendance_app, "fetch_reports_for_date", return_value=[SAMPLE_ROW]
-        ):
+        ), patch.object(attendance_app, "fetch_latest_report_id", return_value=0):
             response = self.client.get("/admin?tab=breakdown")
 
         self.assertEqual(response.status_code, 200)
@@ -529,8 +529,12 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn('class="summary-print-header breakdown-print-header"', html)
         self.assertIn("Executive Membership Breakdown", html)
         self.assertIn('class="summary-print-logo"', html)
-        self.assertIn("breakdown-print-table-wrap", html)
-        self.assertIn("Zone / Region / Division", html)
+        self.assertIn("breakdown-print-sections", html)
+        self.assertIn('class="breakdown-print-table"', html)
+        self.assertIn("Workforce &amp; locations", html)
+        self.assertIn("Membership", html)
+        breakdown_panel = html[html.index('breakdown-panel') :]
+        self.assertNotIn('class="summary-table"', breakdown_panel)
 
     def test_duplicates_tab_lists_duplicate_divisions(self):
         second = dict(SAMPLE_ROW, id=8, submitted_at="2026-11-26 19:00:00")

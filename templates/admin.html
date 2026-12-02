@@ -44,6 +44,67 @@
           </table>
         </div>
 {% endmacro %}
+{% macro breakdown_print_table(summary, metrics, title, kicker) %}
+        <section class="breakdown-print-section">
+          <header class="breakdown-print-section-head">
+            <span class="breakdown-kicker">{{ kicker }}</span>
+            <h3>{{ title }}</h3>
+          </header>
+          <div class="summary-table-wrap">
+            <table class="breakdown-print-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="summary-label">Zone / Region / Division</th>
+                  {% for metric in metrics %}
+                  <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="breakdown-group-row"><td colspan="{{ metrics|length + 1 }}">Zones</td></tr>
+                {% for zone in summary.zones %}
+                <tr class="breakdown-level-zone">
+                  <td class="summary-label">{{ zone.name }}</td>
+                  {% for metric in metrics %}
+                  <td class="numeric">{{ zone.totals[metric.key] }}</td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+                <tr class="breakdown-group-row"><td colspan="{{ metrics|length + 1 }}">Regions</td></tr>
+                {% for zone in summary.zones %}
+                {% for region in zone.regions %}
+                <tr class="breakdown-level-region">
+                  <td class="summary-label">{{ region.name }}</td>
+                  {% for metric in metrics %}
+                  <td class="numeric">{{ region.totals[metric.key] }}</td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+                {% endfor %}
+                <tr class="breakdown-group-row"><td colspan="{{ metrics|length + 1 }}">Divisions</td></tr>
+                {% for zone in summary.zones %}
+                {% for region in zone.regions %}
+                {% for division in region.divisions %}
+                <tr class="breakdown-level-division">
+                  <td class="summary-label"><strong>{{ division.name }}</strong></td>
+                  {% for metric in metrics %}
+                  <td class="numeric">{{ division.totals[metric.key] }}</td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+                {% endfor %}
+                {% endfor %}
+                <tr class="summary-overall">
+                  <td class="summary-label">All submitted reports</td>
+                  {% for metric in metrics %}
+                  <td class="numeric">{{ summary.overall[metric.key] }}</td>
+                  {% endfor %}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+{% endmacro %}
 <!doctype html>
 <html lang="en">
   <head>
@@ -329,8 +390,9 @@
         </div>
 
         {% if summary.report_count %}
-        <div class="breakdown-print-table-wrap">
-          {{ membership_table(summary, summary_metrics) }}
+        <div class="breakdown-print-sections">
+          {{ breakdown_print_table(summary, workforce_metrics, "Workforce & locations", "01 · Workforce") }}
+          {{ breakdown_print_table(summary, membership_metrics, "Membership breakdown", "02 · Membership") }}
         </div>
         <div class="breakdown-stack">
           <section class="breakdown-card" aria-labelledby="zonalWorkforceHeading">

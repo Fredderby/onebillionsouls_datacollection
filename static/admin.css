@@ -492,7 +492,7 @@ body.admin-page {
   display: grid;
   gap: var(--space-lg);
 }
-.breakdown-print-table-wrap { display: none; }
+.breakdown-print-sections { display: none; }
 .breakdown-card {
   overflow: hidden;
   background: var(--color-paper);
@@ -1113,11 +1113,78 @@ body.admin-page {
   body.admin-summary-page .summary-table tr,
   body.admin-breakdown-page .summary-table tr { break-inside: auto; page-break-inside: auto; }
 
-  body.admin-breakdown-page .breakdown-print-table-wrap {
+  body.admin-breakdown-page .breakdown-print-sections {
     display: block !important;
   }
   body.admin-breakdown-page .breakdown-stack {
     display: none !important;
+  }
+  body.admin-breakdown-page .breakdown-print-section {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  body.admin-breakdown-page .breakdown-print-section + .breakdown-print-section {
+    margin-top: 3mm;
+  }
+  body.admin-breakdown-page .breakdown-print-section-head {
+    padding: 1.5mm 0 1mm;
+    margin: 0;
+    border-bottom: 1px solid var(--color-accent);
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  body.admin-breakdown-page .breakdown-print-section-head .breakdown-kicker {
+    margin: 0 0 0.5mm;
+    font-size: 6.5pt;
+  }
+  body.admin-breakdown-page .breakdown-print-section-head h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 11pt;
+    font-weight: 600;
+  }
+  body.admin-breakdown-page .breakdown-print-table {
+    width: 100%;
+    font-size: 6.2pt;
+  }
+  body.admin-breakdown-page .breakdown-print-table th,
+  body.admin-breakdown-page .breakdown-print-table td {
+    padding: 0.8mm 1.1mm;
+    white-space: nowrap;
+  }
+  body.admin-breakdown-page .breakdown-print-table .summary-label {
+    position: static;
+    width: 34mm;
+    min-width: 0;
+    white-space: normal;
+  }
+  body.admin-breakdown-page .breakdown-print-table thead { display: table-header-group; }
+  body.admin-breakdown-page .breakdown-print-table {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  body.admin-breakdown-page .breakdown-print-table tr {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  body.admin-breakdown-page .breakdown-group-row td {
+    padding: 1mm 1.1mm;
+    color: var(--color-accent);
+    font-size: 6pt;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--color-accent-soft);
+  }
+  body.admin-breakdown-page .breakdown-level-zone .summary-label {
+    font-weight: 600;
+  }
+  body.admin-breakdown-page .breakdown-level-region .summary-label {
+    padding-left: 3mm;
+  }
+  body.admin-breakdown-page .breakdown-level-division .summary-label {
+    padding-left: 6mm;
+    color: var(--color-ink-2);
   }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
