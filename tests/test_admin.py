@@ -531,6 +531,8 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn('class="summary-print-logo"', html)
         self.assertIn("breakdown-print-sections", html)
         self.assertIn('class="breakdown-print-table"', html)
+        self.assertIn('class="breakdown-print-title-row"', html)
+        self.assertIn('class="breakdown-print-column-row"', html)
         self.assertIn("Workforce &amp; locations", html)
         self.assertIn("Membership", html)
         breakdown_panel = html[html.index('breakdown-panel') :]

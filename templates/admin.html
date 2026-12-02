@@ -46,14 +46,16 @@
 {% endmacro %}
 {% macro breakdown_print_table(summary, metrics, title, kicker) %}
         <section class="breakdown-print-section">
-          <header class="breakdown-print-section-head">
-            <span class="breakdown-kicker">{{ kicker }}</span>
-            <h3>{{ title }}</h3>
-          </header>
           <div class="summary-table-wrap">
             <table class="breakdown-print-table">
               <thead>
-                <tr>
+                <tr class="breakdown-print-title-row">
+                  <th colspan="{{ metrics|length + 1 }}">
+                    <span class="breakdown-kicker">{{ kicker }}</span>
+                    <span class="breakdown-print-title">{{ title }}</span>
+                  </th>
+                </tr>
+                <tr class="breakdown-print-column-row">
                   <th scope="col" class="summary-label">Zone / Region / Division</th>
                   {% for metric in metrics %}
                   <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
