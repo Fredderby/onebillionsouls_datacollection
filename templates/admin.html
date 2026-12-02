@@ -1,3 +1,49 @@
+{% macro membership_table(summary, summary_metrics, wrapper_class='') %}
+        <div class="summary-table-wrap{% if wrapper_class %} {{ wrapper_class }}{% endif %}">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th scope="col" class="summary-label">Zone / Region / Division</th>
+                {% for metric in summary_metrics %}
+                <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="summary-overall">
+                <td class="summary-label">All submitted reports</td>
+                {% for metric in summary_metrics %}
+                <td class="numeric">{{ summary.overall[metric.key] }}</td>
+                {% endfor %}
+              </tr>
+              {% for zone in summary.zones %}
+              <tr class="summary-zone">
+                <td class="summary-label">{{ zone.name }}</td>
+                {% for metric in summary_metrics %}
+                <td class="numeric">{{ zone.totals[metric.key] }}</td>
+                {% endfor %}
+              </tr>
+              {% for region in zone.regions %}
+              <tr class="summary-region">
+                <td class="summary-label">{{ region.name }}</td>
+                {% for metric in summary_metrics %}
+                <td class="numeric">{{ region.totals[metric.key] }}</td>
+                {% endfor %}
+              </tr>
+              {% for division in region.divisions %}
+              <tr class="summary-division">
+                <td class="summary-label">{{ division.name }}</td>
+                {% for metric in summary_metrics %}
+                <td class="numeric">{{ division.totals[metric.key] }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+              {% endfor %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+{% endmacro %}
 <!doctype html>
 <html lang="en">
   <head>
@@ -12,7 +58,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
     <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
   </head>
-  <body class="admin-page{% if tab == 'summary' %} admin-summary-page{% endif %}" data-latest-report-id="{{ latest_report_id }}">
+  <body class="admin-page{% if tab == 'summary' %} admin-summary-page{% elif tab == 'breakdown' %} admin-breakdown-page{% endif %}" data-latest-report-id="{{ latest_report_id }}">
     <div class="page admin-shell">
       <header class="admin-topbar">
         <div class="admin-identity">
@@ -241,50 +287,7 @@
         </div>
 
         {% if summary.report_count %}
-        <div class="summary-table-wrap">
-          <table class="summary-table">
-            <thead>
-              <tr>
-                <th scope="col" class="summary-label">Zone / Region / Division</th>
-                {% for metric in summary_metrics %}
-                <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
-                {% endfor %}
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="summary-overall">
-                <td class="summary-label">All submitted reports</td>
-                {% for metric in summary_metrics %}
-                <td class="numeric">{{ summary.overall[metric.key] }}</td>
-                {% endfor %}
-              </tr>
-              {% for zone in summary.zones %}
-              <tr class="summary-zone">
-                <td class="summary-label">{{ zone.name }}</td>
-                {% for metric in summary_metrics %}
-                <td class="numeric">{{ zone.totals[metric.key] }}</td>
-                {% endfor %}
-              </tr>
-              {% for region in zone.regions %}
-              <tr class="summary-region">
-                <td class="summary-label">{{ region.name }}</td>
-                {% for metric in summary_metrics %}
-                <td class="numeric">{{ region.totals[metric.key] }}</td>
-                {% endfor %}
-              </tr>
-              {% for division in region.divisions %}
-              <tr class="summary-division">
-                <td class="summary-label">{{ division.name }}</td>
-                {% for metric in summary_metrics %}
-                <td class="numeric">{{ division.totals[metric.key] }}</td>
-                {% endfor %}
-              </tr>
-              {% endfor %}
-              {% endfor %}
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
+        {{ membership_table(summary, summary_metrics) }}
         {% else %}
         <p class="admin-empty">No reports have been submitted for this date.</p>
         {% endif %}
@@ -297,6 +300,7 @@
             <h2 id="breakdownHeading">Executive breakdown</h2>
             <p>Zonal, regional and divisional tables · {{ reporting_date }}</p>
           </div>
+          <button type="button" class="admin-btn admin-btn-accent" id="printBreakdownBtn">Print breakdown</button>
         </div>
 
         {% if data_error %}
@@ -304,6 +308,16 @@
         {% endif %}
 
         {% if summary %}
+        <header class="summary-print-header breakdown-print-header">
+          <img class="summary-print-logo" src="{{ url_for('logo') }}" alt="Deeper Life Bible Church crest" width="64" height="64" />
+          <div>
+            <p class="summary-print-kicker">Deeper Life Bible Church</p>
+            <h2 class="summary-print-title">Executive Membership Breakdown</h2>
+            <p class="summary-print-date">Reporting date: {{ reporting_date }}</p>
+          </div>
+          <p class="summary-print-meta">{{ summary.report_count }} reports · {{ summary.zone_count }} zones · {{ summary.region_count }} regions · {{ summary.division_count }} divisions</p>
+        </header>
+
         <div class="summary-kpis">
           <div><span>Reports</span><strong>{{ summary.report_count }}</strong></div>
           <div><span>Zones</span><strong>{{ summary.zone_count }}</strong></div>
@@ -315,6 +329,9 @@
         </div>
 
         {% if summary.report_count %}
+        <div class="breakdown-print-table-wrap">
+          {{ membership_table(summary, summary_metrics) }}
+        </div>
         <div class="breakdown-stack">
           <section class="breakdown-card" aria-labelledby="zonalWorkforceHeading">
             <header class="breakdown-head">

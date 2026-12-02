@@ -112,10 +112,23 @@ function initSummaryPrint() {
   });
 }
 
+function initBreakdownPrint() {
+  const button = document.getElementById("printBreakdownBtn");
+  if (!button) return;
+
+  button.addEventListener("click", () => {
+    const previousTitle = document.title;
+    document.title = "Executive Membership Breakdown";
+    window.print();
+    document.title = previousTitle;
+  });
+}
+
 function initAdminPanel() {
   initDeleteDialog();
   initReportDialog();
   initSummaryPrint();
+  initBreakdownPrint();
 }
 
 window.initAdminPanel = initAdminPanel;

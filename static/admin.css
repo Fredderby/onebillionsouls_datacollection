@@ -492,6 +492,7 @@ body.admin-page {
   display: grid;
   gap: var(--space-lg);
 }
+.breakdown-print-table-wrap { display: none; }
 .breakdown-card {
   overflow: hidden;
   background: var(--color-paper);
@@ -916,9 +917,11 @@ body.admin-page {
 
 @page { size: A4 portrait; margin: 16mm; }
 @page summary { size: A4 landscape; margin: 10mm; }
+@page breakdown { size: A4 landscape; margin: 10mm; }
 
 @media print {
   body.admin-summary-page { page: summary; }
+  body.admin-breakdown-page { page: breakdown; }
   html, body { background: #fff !important; color: #111 !important; }
   body.admin-page { background-image: none !important; }
   .admin-page .page { max-width: none; padding: 0; }
@@ -1018,7 +1021,8 @@ body.admin-page {
     color: var(--color-ink);
     font-size: 11pt;
   }
-  body.admin-summary-page .summary-print-header {
+  body.admin-summary-page .summary-print-header,
+  body.admin-breakdown-page .summary-print-header {
     display: grid !important;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -1027,12 +1031,14 @@ body.admin-page {
     margin-bottom: 4mm;
     border-bottom: 2px solid var(--color-accent);
   }
-  body.admin-summary-page .summary-print-logo {
+  body.admin-summary-page .summary-print-logo,
+  body.admin-breakdown-page .summary-print-logo {
     width: 16mm;
     height: 16mm;
     object-fit: contain;
   }
-  body.admin-summary-page .summary-print-kicker {
+  body.admin-summary-page .summary-print-kicker,
+  body.admin-breakdown-page .summary-print-kicker {
     margin: 0 0 1mm;
     color: var(--color-accent);
     font-size: 7.5pt;
@@ -1040,19 +1046,22 @@ body.admin-page {
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
-  body.admin-summary-page .summary-print-title {
+  body.admin-summary-page .summary-print-title,
+  body.admin-breakdown-page .summary-print-title {
     margin: 0;
     color: var(--color-ink);
     font-family: var(--font-display);
     font-size: 19pt;
     line-height: 1;
   }
-  body.admin-summary-page .summary-print-date {
+  body.admin-summary-page .summary-print-date,
+  body.admin-breakdown-page .summary-print-date {
     margin: 2mm 0 0;
     color: var(--color-muted);
     font-size: 8.5pt;
   }
-  body.admin-summary-page .summary-print-meta {
+  body.admin-summary-page .summary-print-meta,
+  body.admin-breakdown-page .summary-print-meta {
     max-width: 60mm;
     margin: 0;
     color: var(--color-ink-2);
@@ -1060,35 +1069,55 @@ body.admin-page {
     line-height: 1.4;
     text-align: right;
   }
-  body.admin-summary-page .summary-kpis {
+  body.admin-summary-page .summary-kpis,
+  body.admin-breakdown-page .summary-kpis {
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 2mm;
     margin-bottom: 4mm;
   }
-  body.admin-summary-page .summary-kpis > div {
+  body.admin-summary-page .summary-kpis > div,
+  body.admin-breakdown-page .summary-kpis > div {
     padding: 2mm;
   }
-  body.admin-summary-page .summary-kpis span { font-size: 6.5pt; }
-  body.admin-summary-page .summary-kpis strong { font-size: 12pt; }
-  body.admin-summary-page .summary-table-wrap {
+  body.admin-summary-page .summary-kpis span,
+  body.admin-breakdown-page .summary-kpis span { font-size: 6.5pt; }
+  body.admin-summary-page .summary-kpis strong,
+  body.admin-breakdown-page .summary-kpis strong { font-size: 12pt; }
+  body.admin-summary-page .summary-table-wrap,
+  body.admin-breakdown-page .summary-table-wrap {
     overflow: visible;
     border: 0;
   }
-  body.admin-summary-page .summary-table {
+  body.admin-summary-page .summary-table,
+  body.admin-breakdown-page .summary-table {
     font-size: 6.2pt;
   }
   body.admin-summary-page .summary-table th,
-  body.admin-summary-page .summary-table td {
-    padding: 1mm 1.2mm;
+  body.admin-summary-page .summary-table td,
+  body.admin-breakdown-page .summary-table th,
+  body.admin-breakdown-page .summary-table td {
+    padding: 0.8mm 1.1mm;
     white-space: nowrap;
   }
-  body.admin-summary-page .summary-table .summary-label {
+  body.admin-summary-page .summary-table .summary-label,
+  body.admin-breakdown-page .summary-table .summary-label {
     position: static;
     width: 34mm;
     min-width: 0;
     white-space: normal;
   }
-  body.admin-summary-page .summary-table thead { display: table-header-group; }
-  body.admin-summary-page .summary-table tr { break-inside: avoid; }
+  body.admin-summary-page .summary-table thead,
+  body.admin-breakdown-page .summary-table thead { display: table-header-group; }
+  body.admin-summary-page .summary-table,
+  body.admin-breakdown-page .summary-table { break-inside: auto; page-break-inside: auto; }
+  body.admin-summary-page .summary-table tr,
+  body.admin-breakdown-page .summary-table tr { break-inside: auto; page-break-inside: auto; }
+
+  body.admin-breakdown-page .breakdown-print-table-wrap {
+    display: block !important;
+  }
+  body.admin-breakdown-page .breakdown-stack {
+    display: none !important;
+  }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
