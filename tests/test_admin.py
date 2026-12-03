@@ -628,7 +628,7 @@ class AdminPagesTests(unittest.TestCase):
             self.assertIn(label, kpi_html)
         self.assertIn("W. Total</span><strong>22</strong>", kpi_html)
         self.assertIn("Online total</span><strong>4</strong>", kpi_html)
-        summary_table = html.split('<table class="summary-table">', 1)[1].split(
+        summary_table = html.split('<table class="summary-table', 1)[1].split(
             "</table>", 1
         )[0]
         self.assertNotIn('title="Submitted reports"', summary_table)
@@ -638,8 +638,8 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn(">Locations</th>", summary_table)
         self.assertNotIn(">Adults M</th>", summary_table)
 
-        self.assertEqual(html.count('<table class="summary-table">'), 3)
-        tables = html.split('<table class="summary-table">')[1:]
+        self.assertEqual(html.count('<table class="summary-table'), 3)
+        tables = html.split('<table class="summary-table')[1:]
         zonal_workforce = tables[0].split("</table>", 1)[0]
         regional_workforce = tables[1].split("</table>", 1)[0]
         membership_table = tables[2].split("</table>", 1)[0]
@@ -652,6 +652,12 @@ class AdminPagesTests(unittest.TestCase):
         self.assertNotIn("Greater Accra Zone", regional_workforce)
         for workforce_table in (zonal_workforce, regional_workforce):
             self.assertNotIn("Weija", workforce_table)
+            self.assertNotIn("All submitted reports", workforce_table)
+            self.assertIn("Grand total", workforce_table)
+            self.assertLess(
+                workforce_table.index("Grand total"),
+                workforce_table.index("</tbody>"),
+            )
         self.assertNotIn(">Pastors</th>", membership_table)
         self.assertNotIn(">W. Total</th>", membership_table)
         self.assertNotIn(">Locations</th>", membership_table)

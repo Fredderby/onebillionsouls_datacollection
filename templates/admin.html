@@ -157,7 +157,7 @@
 {% endmacro %}
 {% macro flat_metric_table(rows, metrics, label_header, overall, row_class='summary-zone') %}
         <div class="summary-table-wrap">
-          <table class="summary-table">
+          <table class="summary-table workforce-table">
             <thead>
               <tr>
                 <th scope="col" class="summary-label">{{ label_header }}</th>
@@ -167,12 +167,6 @@
               </tr>
             </thead>
             <tbody>
-              <tr class="summary-overall">
-                <td class="summary-label">All submitted reports</td>
-                {% for metric in metrics %}
-                <td class="numeric">{{ overall[metric.key] }}</td>
-                {% endfor %}
-              </tr>
               {% for row in rows %}
               <tr class="{{ row_class }}">
                 <td class="summary-label">{{ row.name }}</td>
@@ -181,6 +175,12 @@
                 {% endfor %}
               </tr>
               {% endfor %}
+              <tr class="summary-overall workforce-total">
+                <td class="summary-label">Grand total</td>
+                {% for metric in metrics %}
+                <td class="numeric">{{ overall[metric.key] }}</td>
+                {% endfor %}
+              </tr>
             </tbody>
           </table>
         </div>
