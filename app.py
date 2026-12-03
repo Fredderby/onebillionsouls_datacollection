@@ -659,6 +659,200 @@ def aggregate_reports(rows):
     }
 
 
+CAMPUS_SUM_FIELDS = (
+    "total_pastors",
+    "campus_brothers",
+    "campus_sisters",
+    "children_boys",
+    "children_girls",
+    "online_male",
+    "online_female",
+)
+
+
+def _empty_campus_totals():
+    totals = {"institutions": 0}
+    totals.update({key: 0 for key in CAMPUS_SUM_FIELDS})
+    return totals
+
+
+def _add_campus_row(totals, row):
+    totals["institutions"] += 1
+    for key in CAMPUS_SUM_FIELDS:
+        totals[key] += int(row.get(key) or 0)
+
+
+def _finalise_campus_totals(totals):
+    result = dict(totals)
+    result["total_campus"] = totals["campus_brothers"] + totals["campus_sisters"]
+    result["in_person"] = (
+        result["total_campus"] + totals["children_boys"] + totals["children_girls"]
+    )
+    result["online_total"] = totals["online_male"] + totals["online_female"]
+    result["grand_total"] = result["in_person"] + result["online_total"]
+    return result
+
+
+def aggregate_campus_reports(rows):
+    """Aggregate campus institutions into overall, zone, region and division totals."""
+    overall = _empty_campus_totals()
+    zones = {}
+
+    for row in rows:
+        zone_name = str(row.get("zone") or "")
+        region_name = str(row.get("region") or "")
+        division_name = str(row.get("division") or "")
+
+        zone = zones.setdefault(
+            zone_name,
+            {"name": zone_name, "totals": _empty_campus_totals(), "regions": {}},
+        )
+        region = zone["regions"].setdefault(
+            region_name,
+            {"name": region_name, "totals": _empty_campus_totals(), "divisions": {}},
+        )
+        division = region["divisions"].setdefault(
+            division_name,
+            {"name": division_name, "totals": _empty_campus_totals()},
+        )
+
+        for totals in (overall, zone["totals"], region["totals"], division["totals"]):
+            _add_campus_row(totals, row)
+
+    zone_list = []
+    region_count = 0
+    division_count = 0
+    for zone in sorted(zones.values(), key=lambda item: item["name"]):
+        region_list = []
+        for region in sorted(zone["regions"].values(), key=lambda item: item["name"]):
+            region_count += 1
+            division_list = []
+            for division in sorted(
+                region["divisions"].values(), key=lambda item: item["name"]
+            ):
+                division_count += 1
+                division_list.append(
+                    {
+                        "name": division["name"],
+                        "totals": _finalise_campus_totals(division["totals"]),
+                    }
+                )
+            region_list.append(
+                {
+                    "name": region["name"],
+                    "totals": _finalise_campus_totals(region["totals"]),
+                    "divisions": division_list,
+                }
+            )
+        zone_list.append(
+            {
+                "name": zone["name"],
+                "totals": _finalise_campus_totals(zone["totals"]),
+                "regions": region_list,
+            }
+        )
+
+    return {
+        "overall": _finalise_campus_totals(overall),
+        "campus_count": overall["institutions"],
+        "zone_count": len(zone_list),
+        "region_count": region_count,
+        "division_count": division_count,
+        "zones": zone_list,
+    }
+
+
+def _find_or_create(nodes, name, factory):
+    for node in nodes:
+        if node["name"] == name:
+            return node
+    node = factory(name)
+    nodes.append(node)
+    return node
+
+
+def _merge_campus_into_summary(totals, campus_totals):
+    """Combine campus metrics into a main summary totals dict in place."""
+    totals["total_pastors"] += campus_totals["total_pastors"]
+    totals["workers_brothers"] += campus_totals["campus_brothers"]
+    totals["workers_sisters"] += campus_totals["campus_sisters"]
+    totals["total_workers"] = totals["workers_brothers"] + totals["workers_sisters"]
+    totals["children_boys"] += campus_totals["children_boys"]
+    totals["children_girls"] += campus_totals["children_girls"]
+    totals["online_male"] += campus_totals["online_male"]
+    totals["online_female"] += campus_totals["online_female"]
+    totals["in_person"] += (
+        campus_totals["campus_brothers"]
+        + campus_totals["campus_sisters"]
+        + campus_totals["children_boys"]
+        + campus_totals["children_girls"]
+    )
+    totals["online_total"] = totals["online_male"] + totals["online_female"]
+    totals["grand_total"] = totals["in_person"] + totals["online_total"]
+    return totals
+
+
+def aggregate_combined_reports(main_rows, campus_rows):
+    """Combine main church reports and campus fellowships into one summary."""
+    summary = aggregate_reports(main_rows)
+    campus = aggregate_campus_reports(campus_rows)
+
+    _merge_campus_into_summary(summary["overall"], campus["overall"])
+
+    for campus_zone in campus["zones"]:
+        summary_zone = _find_or_create(
+            summary["zones"],
+            campus_zone["name"],
+            lambda name: {
+                "name": name,
+                "totals": _finalise_summary_totals(_empty_summary_totals()),
+                "regions": [],
+            },
+        )
+        _merge_campus_into_summary(summary_zone["totals"], campus_zone["totals"])
+        for campus_region in campus_zone["regions"]:
+            summary_region = _find_or_create(
+                summary_zone["regions"],
+                campus_region["name"],
+                lambda name: {
+                    "name": name,
+                    "totals": _finalise_summary_totals(_empty_summary_totals()),
+                    "divisions": [],
+                },
+            )
+            _merge_campus_into_summary(
+                summary_region["totals"], campus_region["totals"]
+            )
+            for campus_division in campus_region["divisions"]:
+                summary_division = _find_or_create(
+                    summary_region["divisions"],
+                    campus_division["name"],
+                    lambda name: {
+                        "name": name,
+                        "totals": _finalise_summary_totals(_empty_summary_totals()),
+                    },
+                )
+                _merge_campus_into_summary(
+                    summary_division["totals"], campus_division["totals"]
+                )
+
+    summary["zones"].sort(key=lambda zone: zone["name"])
+    for zone in summary["zones"]:
+        zone["regions"].sort(key=lambda region: region["name"])
+        for region in zone["regions"]:
+            region["divisions"].sort(key=lambda division: division["name"])
+
+    summary["zone_count"] = len(summary["zones"])
+    summary["region_count"] = sum(len(zone["regions"]) for zone in summary["zones"])
+    summary["division_count"] = sum(
+        len(region["divisions"])
+        for zone in summary["zones"]
+        for region in zone["regions"]
+    )
+    summary["campus_count"] = campus["campus_count"]
+    return summary
+
+
 def csv_cell(value):
     """Keep spreadsheet apps from evaluating a text cell as a formula."""
     text = "" if value is None else str(value)
@@ -902,7 +1096,7 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters", "summary", "breakdown", "totals", "campus"):
+    if tab not in ("reports", "defaulters", "summary", "breakdown", "totals", "campus", "combined"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
@@ -910,12 +1104,21 @@ def admin():
     missing = []
     summary = None
     campus_reports = []
+    campus_summary = None
+    combined_summary = None
     latest_report_id = 0
     data_error = None
     try:
         latest_report_id = fetch_latest_report_id()
         if tab == "campus":
             campus_reports = fetch_campus_reports()
+        elif tab == "combined":
+            campus_rows = fetch_campus_reports()
+            campus_summary = aggregate_campus_reports(campus_rows)
+            combined_summary = aggregate_combined_reports(
+                fetch_reports_for_date(REPORTING_DATE.isoformat()),
+                campus_rows,
+            )
         elif tab == "reports":
             rows = fetch_reports(query)
         elif tab in ("summary", "breakdown", "totals"):
@@ -931,6 +1134,8 @@ def admin():
         missing = []
         summary = None
         campus_reports = []
+        campus_summary = None
+        combined_summary = None
         latest_report_id = 0
         if tab == "campus":
             data_error = "Could not load campus reports. Check the campus database connection and try again."
@@ -949,6 +1154,20 @@ def admin():
         membership_metrics=MEMBERSHIP_METRICS,
         total_groups=TOTAL_GROUPS,
         campus_reports=campus_reports,
+        campus_summary=campus_summary,
+        campus_zones=campus_summary["zones"] if campus_summary else [],
+        campus_regions=[
+            region
+            for zone in (campus_summary["zones"] if campus_summary else [])
+            for region in zone["regions"]
+        ],
+        campus_divisions=[
+            division
+            for zone in (campus_summary["zones"] if campus_summary else [])
+            for region in zone["regions"]
+            for division in region["divisions"]
+        ],
+        combined_summary=combined_summary,
         latest_report_id=latest_report_id,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,

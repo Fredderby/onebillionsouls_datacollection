@@ -107,6 +107,54 @@
           </div>
         </section>
 {% endmacro %}
+{% macro campus_breakdown_table(campus, level_label, title, kicker) %}
+        <section class="campus-breakdown-card" aria-labelledby="{{ kicker|lower|replace(' ', '-') }}-heading">
+          <header class="campus-breakdown-head">
+            <div>
+              <span class="breakdown-kicker">{{ kicker }}</span>
+              <h3 id="{{ kicker|lower|replace(' ', '-') }}-heading">{{ title }}</h3>
+            </div>
+            <span class="breakdown-count">{{ campus|length }} {{ level_label|lower }}</span>
+          </header>
+          <div class="summary-table-wrap">
+            <table class="campus-breakdown-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="summary-label">{{ level_label }}</th>
+                  <th scope="col" class="numeric">Institutions</th>
+                  <th scope="col" class="numeric">Pastors</th>
+                  <th scope="col" class="numeric" title="Campus Brothers">Campus B</th>
+                  <th scope="col" class="numeric" title="Campus Sisters">Campus S</th>
+                  <th scope="col" class="numeric" title="Total Campus">Campus Tot</th>
+                  <th scope="col" class="numeric">Children B</th>
+                  <th scope="col" class="numeric">Children G</th>
+                  <th scope="col" class="numeric">Online M</th>
+                  <th scope="col" class="numeric">Online F</th>
+                  <th scope="col" class="numeric">Grand total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in campus %}
+                {% set totals = item['totals'] %}
+                <tr>
+                  <td class="summary-label"><strong>{{ item['name'] }}</strong></td>
+                  <td class="numeric">{{ totals['institutions'] }}</td>
+                  <td class="numeric">{{ totals['total_pastors'] }}</td>
+                  <td class="numeric">{{ totals['campus_brothers'] }}</td>
+                  <td class="numeric">{{ totals['campus_sisters'] }}</td>
+                  <td class="numeric total">{{ totals['total_campus'] }}</td>
+                  <td class="numeric">{{ totals['children_boys'] }}</td>
+                  <td class="numeric">{{ totals['children_girls'] }}</td>
+                  <td class="numeric">{{ totals['online_male'] }}</td>
+                  <td class="numeric">{{ totals['online_female'] }}</td>
+                  <td class="numeric total">{{ totals['grand_total'] }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+{% endmacro %}
 <!doctype html>
 <html lang="en">
   <head>
@@ -121,7 +169,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
     <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
   </head>
-  <body class="admin-page{% if tab == 'summary' %} admin-summary-page{% elif tab == 'breakdown' %} admin-breakdown-page{% endif %}" data-latest-report-id="{{ latest_report_id }}">
+  <body class="admin-page{% if tab == 'summary' %} admin-summary-page{% elif tab == 'breakdown' %} admin-breakdown-page{% elif tab == 'combined' %} admin-combined-page{% endif %}" data-latest-report-id="{{ latest_report_id }}">
     <div class="page admin-shell">
       <header class="admin-topbar">
         <div class="admin-identity">
@@ -143,6 +191,7 @@
         <a class="admin-tab{% if tab == 'breakdown' %} active{% endif %}" href="{{ url_for('admin', tab='breakdown') }}"{% if tab == 'breakdown' %} aria-current="page"{% endif %}>Breakdown</a>
         <a class="admin-tab{% if tab == 'totals' %} active{% endif %}" href="{{ url_for('admin', tab='totals') }}"{% if tab == 'totals' %} aria-current="page"{% endif %}>Totals</a>
         <a class="admin-tab{% if tab == 'campus' %} active{% endif %}" href="{{ url_for('admin', tab='campus') }}"{% if tab == 'campus' %} aria-current="page"{% endif %}>Campus</a>
+        <a class="admin-tab{% if tab == 'combined' %} active{% endif %}" href="{{ url_for('admin', tab='combined') }}"{% if tab == 'combined' %} aria-current="page"{% endif %}>Combined</a>
       </nav>
 
       {% if tab == 'reports' %}
@@ -737,6 +786,59 @@
         </div>
         {% else %}
         <p class="admin-empty">No campus institutions have submitted a report for this date.</p>
+        {% endif %}
+      </section>
+      {% elif tab == 'combined' %}
+      <section class="admin-panel combined-panel" aria-labelledby="combinedHeading">
+        <div class="admin-panel-head">
+          <div>
+            <h2 id="combinedHeading">Combined membership report</h2>
+            <p>Church and campus consolidated · {{ reporting_date }}</p>
+          </div>
+          <div class="admin-tools">
+            <button type="button" class="admin-btn admin-btn-accent" id="printCombinedBtn">Print combined</button>
+          </div>
+        </div>
+
+        {% if data_error %}
+        <div class="admin-alert" role="alert">{{ data_error }}</div>
+        {% endif %}
+
+        {% if combined_summary %}
+        <header class="summary-print-header combined-print-header">
+          <img class="summary-print-logo" src="{{ url_for('logo') }}" alt="Deeper Life Bible Church crest" width="64" height="64" />
+          <div>
+            <p class="summary-print-kicker">Deeper Life Bible Church</p>
+            <h2 class="summary-print-title">Combined Membership Report</h2>
+            <p class="summary-print-date">Reporting date: {{ reporting_date }}</p>
+          </div>
+          <p class="summary-print-meta">{{ combined_summary.report_count }} reports · {{ combined_summary.campus_count }} institutions · {{ combined_summary.zone_count }} zones · {{ combined_summary.region_count }} regions · {{ combined_summary.division_count }} divisions</p>
+        </header>
+
+        <div class="summary-kpis">
+          <div><span>Reports</span><strong>{{ combined_summary.report_count }}</strong></div>
+          <div><span>Institutions</span><strong>{{ combined_summary.campus_count }}</strong></div>
+          <div><span>Zones</span><strong>{{ combined_summary.zone_count }}</strong></div>
+          <div><span>Regions</span><strong>{{ combined_summary.region_count }}</strong></div>
+          <div><span>Divisions</span><strong>{{ combined_summary.division_count }}</strong></div>
+          <div><span>In person</span><strong>{{ combined_summary.overall.in_person }}</strong></div>
+          <div><span>Online total</span><strong>{{ combined_summary.overall.online_total }}</strong></div>
+          <div class="summary-kpi-grand"><span>Grand total</span><strong>{{ combined_summary.overall.grand_total }}</strong></div>
+        </div>
+
+        {% if combined_summary.report_count or combined_summary.campus_count %}
+        {{ membership_table(combined_summary, summary_metrics) }}
+        {% else %}
+        <p class="admin-empty">No reports or institutions have been submitted for this date.</p>
+        {% endif %}
+
+        {% if combined_summary.campus_count %}
+        <div class="campus-breakdown-stack">
+          {{ campus_breakdown_table(campus_zones, 'Zones', 'Zonal campus fellowship', '01 · Zonal campus') }}
+          {{ campus_breakdown_table(campus_regions, 'Regions', 'Regional campus fellowship', '02 · Regional campus') }}
+          {{ campus_breakdown_table(campus_divisions, 'Divisions', 'Divisional campus fellowship', '03 · Divisional campus') }}
+        </div>
+        {% endif %}
         {% endif %}
       </section>
       {% else %}

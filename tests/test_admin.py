@@ -585,6 +585,42 @@ class AdminPagesTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Could not load campus reports", response.get_data(as_text=True))
 
+    def test_combined_tab_renders_summary_and_campus_breakdown(self):
+        campus_row = {
+            "id": 5,
+            "zone": "Greater Accra Zone",
+            "region": "Kasoa",
+            "division": "Weija",
+            "institution_name": "Regent University Campus",
+            "total_pastors": 2,
+            "campus_brothers": 4,
+            "campus_sisters": 5,
+            "children_boys": 3,
+            "children_girls": 2,
+            "online_male": 1,
+            "online_female": 0,
+            "reporting_date": "2026-11-29",
+            "submitted_at": "2026-11-29 09:42:26",
+        }
+        with patch.object(
+            attendance_app, "fetch_reports_for_date", return_value=[SAMPLE_ROW]
+        ), patch.object(
+            attendance_app, "fetch_campus_reports", return_value=[campus_row]
+        ):
+            response = self.client.get("/admin?tab=combined")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Combined membership report", html)
+        self.assertIn('id="printCombinedBtn"', html)
+        self.assertIn("Zonal campus fellowship", html)
+        self.assertIn("Regional campus fellowship", html)
+        self.assertIn("Divisional campus fellowship", html)
+        self.assertIn("Institutions", html)
+        self.assertIn("Campus Brothers", html)
+        self.assertIn("Campus Sisters", html)
+        self.assertIn(">82<", html)
+
     def test_totals_tab_renders_grouped_kpi_cards(self):
         with patch.object(
             attendance_app, "fetch_reports_for_date", return_value=[SAMPLE_ROW]

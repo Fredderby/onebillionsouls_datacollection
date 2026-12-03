@@ -124,11 +124,24 @@ function initBreakdownPrint() {
   });
 }
 
+function initCombinedPrint() {
+  const button = document.getElementById("printCombinedBtn");
+  if (!button) return;
+
+  button.addEventListener("click", () => {
+    const previousTitle = document.title;
+    document.title = "Combined Membership Report";
+    window.print();
+    document.title = previousTitle;
+  });
+}
+
 function initAdminPanel() {
   initDeleteDialog();
   initReportDialog();
   initSummaryPrint();
   initBreakdownPrint();
+  initCombinedPrint();
 }
 
 window.initAdminPanel = initAdminPanel;
