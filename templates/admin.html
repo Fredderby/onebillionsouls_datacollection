@@ -155,6 +155,36 @@
           </div>
         </section>
 {% endmacro %}
+{% macro flat_metric_table(rows, metrics, label_header, overall, row_class='summary-zone') %}
+        <div class="summary-table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th scope="col" class="summary-label">{{ label_header }}</th>
+                {% for metric in metrics %}
+                <th scope="col" class="numeric" title="{{ metric.title }}">{{ metric.label }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="summary-overall">
+                <td class="summary-label">All submitted reports</td>
+                {% for metric in metrics %}
+                <td class="numeric">{{ overall[metric.key] }}</td>
+                {% endfor %}
+              </tr>
+              {% for row in rows %}
+              <tr class="{{ row_class }}">
+                <td class="summary-label">{{ row.name }}</td>
+                {% for metric in metrics %}
+                <td class="numeric">{{ row.totals[metric.key] }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+{% endmacro %}
 <!doctype html>
 <html lang="en">
   <head>
@@ -834,7 +864,10 @@
                 <h3 id="combinedWorkforceHeading">Workforce &amp; locations</h3>
               </div>
             </header>
-            {{ membership_table(combined_summary, combined_workforce_metrics) }}
+            <h4 class="combined-subhead">Zonal workforce &amp; locations</h4>
+            {{ flat_metric_table(combined_summary.zones, combined_workforce_metrics, 'Zone', combined_summary.overall, 'summary-zone') }}
+            <h4 class="combined-subhead">Regional workforce &amp; locations</h4>
+            {{ flat_metric_table(combined_regions, combined_workforce_metrics, 'Region', combined_summary.overall, 'summary-region') }}
           </section>
           <section class="combined-table-section" aria-labelledby="combinedMembershipHeading">
             <header class="combined-table-head">

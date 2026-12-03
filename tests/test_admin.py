@@ -638,14 +638,29 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn(">Locations</th>", summary_table)
         self.assertNotIn(">Adults M</th>", summary_table)
 
-        self.assertEqual(html.count('<table class="summary-table">'), 2)
+        self.assertEqual(html.count('<table class="summary-table">'), 3)
         tables = html.split('<table class="summary-table">')[1:]
-        workforce_table, membership_table = tables[0].split("</table>", 1)[0], tables[1].split("</table>", 1)[0]
+        zonal_workforce = tables[0].split("</table>", 1)[0]
+        regional_workforce = tables[1].split("</table>", 1)[0]
+        membership_table = tables[2].split("</table>", 1)[0]
+
+        self.assertIn("Zonal workforce &amp; locations", html)
+        self.assertIn("Regional workforce &amp; locations", html)
+        self.assertIn("Greater Accra Zone", zonal_workforce)
+        self.assertNotIn("Kasoa", zonal_workforce)
+        self.assertIn("Kasoa", regional_workforce)
+        self.assertNotIn("Greater Accra Zone", regional_workforce)
+        for workforce_table in (zonal_workforce, regional_workforce):
+            self.assertNotIn("Weija", workforce_table)
+        self.assertNotIn(">Pastors</th>", membership_table)
+        self.assertNotIn(">W. Total</th>", membership_table)
+        self.assertNotIn(">Locations</th>", membership_table)
+
         self.assertIn(">Campus M</th>", membership_table)
         self.assertIn(">Campus F</th>", membership_table)
         self.assertIn(">Children B</th>", membership_table)
         self.assertIn(">Online M</th>", membership_table)
-        self.assertNotIn(">Locations</th>", membership_table)
+        self.assertIn("Weija", membership_table)
         self.assertIn("Workforce &amp; locations", html)
         self.assertIn("Membership", html)
         for label in ("Reports", "Institutions", "Zones", "Regions", "Divisions", "In person"):

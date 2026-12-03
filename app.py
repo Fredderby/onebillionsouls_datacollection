@@ -1228,6 +1228,11 @@ def admin():
             for division in region["divisions"]
         ],
         combined_summary=combined_summary,
+        combined_regions=[
+            region
+            for zone in (combined_summary["zones"] if combined_summary else [])
+            for region in zone["regions"]
+        ],
         latest_report_id=latest_report_id,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,

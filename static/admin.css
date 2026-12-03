@@ -867,6 +867,12 @@ body.admin-page {
   font-size: var(--text-lg);
   font-weight: 600;
 }
+.combined-subhead {
+  margin: var(--space-sm) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
 .campus-breakdown-card {
   overflow: hidden;
   background: var(--color-paper);
@@ -1352,6 +1358,12 @@ body.admin-page {
     font-family: var(--font-display);
     font-size: 11pt;
     font-weight: 600;
+  }
+  body.admin-combined-page .combined-subhead {
+    margin: 2mm 0 1mm;
+    font-size: 9.5pt;
+    break-after: avoid;
+    page-break-after: avoid;
   }
   body.admin-combined-page .campus-breakdown-card {
     margin: 0;
