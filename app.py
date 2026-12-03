@@ -49,6 +49,7 @@ DB_CONFIG = {
     "password": os.getenv("DB_PASSWORD"),
     "database": os.getenv("DB_NAME"),
 }
+CAMPUS_DB_NAME = os.getenv("CAMPUS_DB_NAME") or "campusouls"
 
 INTEGER_FIELDS = (
     "total_locations",
@@ -193,6 +194,18 @@ def ensure_unique_report_index(cursor):
         "(reporting_date, zone, region, division)"
     )
     return True
+
+
+def get_campus_connection():
+    """Open the campus fellowship database with the same MySQL credentials."""
+    missing = [key for key in DB_KEYS[:4] if not os.getenv(key)]
+    if missing:
+        raise RuntimeError(
+            "Missing database configuration: " + ", ".join(missing)
+        )
+    config = dict(DB_CONFIG)
+    config["database"] = CAMPUS_DB_NAME
+    return mysql.connector.connect(**config)
 
 
 def init_db():
@@ -401,6 +414,48 @@ CSV_HEADERS = (
     "ypf_male", "ypf_female",
     "children_boys", "children_girls", "online_male", "online_female",
 )
+
+CAMPUS_REPORT_COLUMNS = (
+    "id", "zone", "region", "division", "institution_name",
+    "total_pastors", "campus_brothers", "campus_sisters",
+    "children_boys", "children_girls", "online_male", "online_female",
+    "reporting_date", "submitted_at",
+)
+
+CAMPUS_CSV_HEADERS = (
+    "zone", "region", "division", "institution_name",
+    "reporting_date", "submitted_at", "pastors",
+    "campus_brothers", "campus_sisters",
+    "children_boys", "children_girls", "online_male", "online_female",
+)
+
+
+def fetch_campus_reports():
+    """Return one row per campus institution for the reporting date."""
+    columns = ", ".join(CAMPUS_REPORT_COLUMNS)
+    connection = None
+    try:
+        connection = get_campus_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            f"""SELECT {columns} FROM attendance_reports
+                WHERE reporting_date = %s
+                ORDER BY zone, region, division, institution_name, id""",
+            (REPORTING_DATE.isoformat(),),
+        )
+        rows = cursor.fetchall()
+        cursor.close()
+        return rows
+    except Exception as exc:  # noqa: BLE001 - the route shows a clear error state
+        app.logger.warning("Could not load campus reports: %s", exc)
+        raise
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:  # noqa: BLE001
+                pass
+
 
 SUMMARY_SUM_FIELDS = (
     "total_locations",
@@ -991,7 +1046,7 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters", "summary", "breakdown", "totals", "duplicates", "repair"):
+    if tab not in ("reports", "defaulters", "summary", "breakdown", "totals", "duplicates", "repair", "campus"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
@@ -1001,11 +1056,14 @@ def admin():
     duplicates = []
     duplicate_reports = []
     repair_reports = []
+    campus_reports = []
     latest_report_id = 0
     data_error = None
     try:
         latest_report_id = fetch_latest_report_id()
-        if tab == "reports":
+        if tab == "campus":
+            campus_reports = fetch_campus_reports()
+        elif tab == "reports":
             rows = fetch_reports(query)
         elif tab in ("summary", "breakdown", "totals"):
             summary = aggregate_reports(
@@ -1030,8 +1088,12 @@ def admin():
         duplicates = []
         duplicate_reports = []
         repair_reports = []
+        campus_reports = []
         latest_report_id = 0
-        data_error = "Could not load reports. Check the database connection and try again."
+        if tab == "campus":
+            data_error = "Could not load campus reports. Check the campus database connection and try again."
+        else:
+            data_error = "Could not load reports. Check the database connection and try again."
 
     return render_template(
         "admin.html",
@@ -1047,6 +1109,7 @@ def admin():
         duplicates=duplicates,
         duplicate_reports=duplicate_reports,
         repair_reports=repair_reports,
+        campus_reports=campus_reports,
         latest_report_id=latest_report_id,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,
@@ -1198,27 +1261,38 @@ def admin_export():
         return gate
 
     query = request.args.get("q", "").strip()
+    tab = request.args.get("tab", "reports")
     try:
-        rows = fetch_reports(query)
+        if tab == "campus":
+            rows = fetch_campus_reports()
+            headers = CAMPUS_CSV_HEADERS
+            columns = CAMPUS_REPORT_COLUMNS[4:]
+            filename = "campus-reports.csv"
+        else:
+            rows = fetch_reports(query)
+            headers = CSV_HEADERS
+            columns = REPORT_COLUMNS[1:]
+            filename = "membership-reports.csv"
     except Exception as exc:  # noqa: BLE001
         app.logger.warning("Admin export unavailable: %s", exc)
+        label = "campus reports" if tab == "campus" else "reports"
         return Response(
-            "Could not load reports. Check the database connection and try again.",
+            f"Could not load {label}. Check the database connection and try again.",
             status=503,
             mimetype="text/plain",
         )
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(CSV_HEADERS)
+    writer.writerow(headers)
     for row in rows:
         writer.writerow(
-            [csv_cell(row.get(column, "")) for column in REPORT_COLUMNS[1:]]
+            [csv_cell(row.get(column, "")) for column in columns]
         )
 
     return Response(
         output.getvalue(),
         mimetype="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="membership-reports.csv"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

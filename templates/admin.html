@@ -144,6 +144,7 @@
         <a class="admin-tab{% if tab == 'totals' %} active{% endif %}" href="{{ url_for('admin', tab='totals') }}"{% if tab == 'totals' %} aria-current="page"{% endif %}>Totals</a>
         <a class="admin-tab{% if tab == 'duplicates' %} active{% endif %}" href="{{ url_for('admin', tab='duplicates') }}"{% if tab == 'duplicates' %} aria-current="page"{% endif %}>Duplicates</a>
         <a class="admin-tab{% if tab == 'repair' %} active{% endif %}" href="{{ url_for('admin', tab='repair') }}"{% if tab == 'repair' %} aria-current="page"{% endif %}>Repair</a>
+        <a class="admin-tab{% if tab == 'campus' %} active{% endif %}" href="{{ url_for('admin', tab='campus') }}"{% if tab == 'campus' %} aria-current="page"{% endif %}>Campus</a>
       </nav>
 
       {% if tab == 'reports' %}
@@ -800,6 +801,70 @@
         </div>
         {% else %}
         <p class="admin-empty">No submitted reports currently need repair.</p>
+        {% endif %}
+      </section>
+      {% elif tab == 'campus' %}
+      <section class="admin-panel campus-panel" aria-labelledby="campusHeading">
+        <div class="admin-panel-head">
+          <div>
+            <h2 id="campusHeading">Campus fellowship</h2>
+            <p>{{ campus_reports|length }} institutions · {{ reporting_date }}</p>
+          </div>
+          <div class="admin-tools">
+            <a class="admin-btn admin-btn-accent" href="{{ url_for('admin_export', tab='campus') }}">Export CSV</a>
+          </div>
+        </div>
+
+        {% if data_error %}
+        <div class="admin-alert" role="alert">{{ data_error }}</div>
+        {% endif %}
+
+        {% if campus_reports %}
+        <div class="admin-table-wrap">
+          <table class="admin-table campus-table">
+            <thead>
+              <tr>
+                <th scope="col">Institution</th>
+                <th scope="col">Zone</th>
+                <th scope="col">Region</th>
+                <th scope="col">Division</th>
+                <th scope="col" class="numeric">Pastors</th>
+                <th scope="col" class="numeric">Campus Brothers</th>
+                <th scope="col" class="numeric">Campus Sisters</th>
+                <th scope="col" class="numeric">Total campus</th>
+                <th scope="col" class="numeric">Children B</th>
+                <th scope="col" class="numeric">Children G</th>
+                <th scope="col" class="numeric">Online M</th>
+                <th scope="col" class="numeric">Online F</th>
+                <th scope="col" class="numeric">Grand total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in campus_reports %}
+              {% set campus_total = item['campus_brothers'] + item['campus_sisters'] %}
+              {% set online_total = item['online_male'] + item['online_female'] %}
+              {% set grand_total = campus_total + item['children_boys'] + item['children_girls'] + online_total %}
+              <tr>
+                <td data-label="Institution"><strong>{{ item['institution_name'] }}</strong></td>
+                <td data-label="Zone">{{ item['zone'] }}</td>
+                <td data-label="Region">{{ item['region'] }}</td>
+                <td data-label="Division">{{ item['division'] }}</td>
+                <td class="numeric" data-label="Pastors">{{ item['total_pastors'] }}</td>
+                <td class="numeric" data-label="Campus Brothers">{{ item['campus_brothers'] }}</td>
+                <td class="numeric" data-label="Campus Sisters">{{ item['campus_sisters'] }}</td>
+                <td class="numeric total" data-label="Total campus">{{ campus_total }}</td>
+                <td class="numeric" data-label="Children B">{{ item['children_boys'] }}</td>
+                <td class="numeric" data-label="Children G">{{ item['children_girls'] }}</td>
+                <td class="numeric" data-label="Online M">{{ item['online_male'] }}</td>
+                <td class="numeric" data-label="Online F">{{ item['online_female'] }}</td>
+                <td class="numeric total" data-label="Grand total">{{ grand_total }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="admin-empty">No campus institutions have submitted a report for this date.</p>
         {% endif %}
       </section>
       {% else %}

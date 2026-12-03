@@ -538,6 +538,85 @@ class AdminPagesTests(unittest.TestCase):
         breakdown_panel = html[html.index('breakdown-panel') :]
         self.assertNotIn('class="summary-table"', breakdown_panel)
 
+    def test_campus_tab_lists_one_row_per_institution(self):
+        campus_row = {
+            "id": 5,
+            "zone": "Greater Accra Zone",
+            "region": "Accra Metro",
+            "division": "Laterbiokorshie",
+            "institution_name": "Korle Bu Teaching Hospital",
+            "total_pastors": 16,
+            "campus_brothers": 15,
+            "campus_sisters": 23,
+            "children_boys": 4,
+            "children_girls": 5,
+            "online_male": 0,
+            "online_female": 0,
+            "reporting_date": "2026-11-29",
+            "submitted_at": "2026-11-29 09:42:26",
+        }
+        with patch.object(
+            attendance_app, "fetch_campus_reports", return_value=[campus_row]
+        ), patch.object(
+            attendance_app, "fetch_latest_report_id", return_value=0
+        ):
+            response = self.client.get("/admin?tab=campus")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Campus fellowship", html)
+        self.assertIn("Korle Bu Teaching Hospital", html)
+        self.assertIn("Laterbiokorshie", html)
+        self.assertIn("Campus Brothers", html)
+        self.assertIn("Campus Sisters", html)
+        self.assertIn("38", html)
+        self.assertIn("Grand total", html)
+
+    def test_campus_export_writes_csv_when_signed_in(self):
+        campus_row = {
+            "id": 5,
+            "zone": "Greater Accra Zone",
+            "region": "Accra Metro",
+            "division": "Laterbiokorshie",
+            "institution_name": "Korle Bu Teaching Hospital",
+            "total_pastors": 16,
+            "campus_brothers": 15,
+            "campus_sisters": 23,
+            "children_boys": 4,
+            "children_girls": 5,
+            "online_male": 0,
+            "online_female": 0,
+            "reporting_date": "2026-11-29",
+            "submitted_at": "2026-11-29 09:42:26",
+        }
+        self.client.post(
+            "/admin/login",
+            data={"username": "admin", "password": "correct-horse"},
+        )
+
+        with patch.object(
+            attendance_app, "fetch_campus_reports", return_value=[campus_row]
+        ):
+            response = self.client.get("/admin/export.csv?tab=campus")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/csv", response.content_type)
+        text = response.get_data(as_text=True)
+        self.assertIn("institution_name", text)
+        self.assertIn("Korle Bu Teaching Hospital", text)
+        self.assertIn("campus_brothers", text)
+
+    def test_campus_tab_reports_database_failure(self):
+        with patch.object(
+            attendance_app, "fetch_campus_reports", side_effect=RuntimeError("offline")
+        ), patch.object(
+            attendance_app, "fetch_latest_report_id", return_value=0
+        ):
+            response = self.client.get("/admin?tab=campus")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Could not load campus reports", response.get_data(as_text=True))
+
     def test_duplicates_tab_lists_duplicate_divisions(self):
         second = dict(SAMPLE_ROW, id=8, submitted_at="2026-11-26 19:00:00")
         with patch.object(
