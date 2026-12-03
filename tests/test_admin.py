@@ -624,16 +624,31 @@ class AdminPagesTests(unittest.TestCase):
         kpi_html = html.split('<div class="summary-kpis', 1)[1].split(
             '<div class="summary-table-wrap">', 1
         )[0]
-        for label in ("Pastors", "W. Brothers", "W. Sisters", "W. Total", "Grand total"):
+        for label in ("Pastors", "W. Brothers", "W. Sisters", "W. Total", "Online total", "Grand total"):
             self.assertIn(label, kpi_html)
         self.assertIn("W. Total</span><strong>22</strong>", kpi_html)
+        self.assertIn("Online total</span><strong>4</strong>", kpi_html)
         summary_table = html.split('<table class="summary-table">', 1)[1].split(
             "</table>", 1
         )[0]
         self.assertNotIn('title="Submitted reports"', summary_table)
         self.assertNotIn(">Reports</th>", summary_table)
         self.assertIn(">Pastors</th>", summary_table)
-        for label in ("Reports", "Institutions", "Zones", "Regions", "Divisions", "In person", "Online total"):
+        self.assertIn(">W. Total</th>", summary_table)
+        self.assertIn(">Locations</th>", summary_table)
+        self.assertNotIn(">Adults M</th>", summary_table)
+
+        self.assertEqual(html.count('<table class="summary-table">'), 2)
+        tables = html.split('<table class="summary-table">')[1:]
+        workforce_table, membership_table = tables[0].split("</table>", 1)[0], tables[1].split("</table>", 1)[0]
+        self.assertIn(">Campus M</th>", membership_table)
+        self.assertIn(">Campus F</th>", membership_table)
+        self.assertIn(">Children B</th>", membership_table)
+        self.assertIn(">Online M</th>", membership_table)
+        self.assertNotIn(">Locations</th>", membership_table)
+        self.assertIn("Workforce &amp; locations", html)
+        self.assertIn("Membership", html)
+        for label in ("Reports", "Institutions", "Zones", "Regions", "Divisions", "In person"):
             self.assertNotIn(label, kpi_html)
 
     def test_totals_tab_renders_grouped_kpi_cards(self):

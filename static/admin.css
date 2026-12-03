@@ -845,6 +845,28 @@ body.admin-page {
   display: grid;
   gap: var(--space-lg);
 }
+.combined-tables {
+  display: grid;
+  gap: var(--space-lg);
+}
+.combined-table-section {
+  display: grid;
+  gap: var(--space-sm);
+}
+.combined-table-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-2xs);
+  border-bottom: 1px solid var(--color-rule-2);
+}
+.combined-table-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
 .campus-breakdown-card {
   overflow: hidden;
   background: var(--color-paper);
@@ -1270,7 +1292,7 @@ body.admin-page {
     text-align: right;
   }
   body.admin-combined-page .summary-kpis {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 2mm;
     margin-bottom: 4mm;
   }
@@ -1306,6 +1328,31 @@ body.admin-page {
   }
 
   body.admin-combined-page .campus-breakdown-stack { display: block; }
+  body.admin-combined-page .combined-tables { display: block; }
+  body.admin-combined-page .combined-table-section {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  body.admin-combined-page .combined-table-section + .combined-table-section {
+    margin-top: 3mm;
+  }
+  body.admin-combined-page .combined-table-head {
+    padding: 1.5mm 0 1mm;
+    margin: 0;
+    border-bottom: 1px solid var(--color-accent);
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  body.admin-combined-page .combined-table-head .breakdown-kicker {
+    margin: 0 0 0.5mm;
+    font-size: 6.5pt;
+  }
+  body.admin-combined-page .combined-table-head h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 11pt;
+    font-weight: 600;
+  }
   body.admin-combined-page .campus-breakdown-card {
     margin: 0;
     padding: 0;

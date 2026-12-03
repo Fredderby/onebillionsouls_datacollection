@@ -821,11 +821,31 @@
           <div><span>W. Brothers</span><strong>{{ combined_summary.overall.workers_brothers }}</strong></div>
           <div><span>W. Sisters</span><strong>{{ combined_summary.overall.workers_sisters }}</strong></div>
           <div><span>W. Total</span><strong>{{ workforce_total }}</strong></div>
+          <div><span>Online total</span><strong>{{ combined_summary.overall.online_total }}</strong></div>
           <div class="summary-kpi-grand"><span>Grand total</span><strong>{{ combined_summary.overall.grand_total }}</strong></div>
         </div>
 
         {% if combined_summary.report_count or combined_summary.campus_count %}
-        {{ membership_table(combined_summary, combined_metrics) }}
+        <div class="combined-tables">
+          <section class="combined-table-section" aria-labelledby="combinedWorkforceHeading">
+            <header class="combined-table-head">
+              <div>
+                <span class="breakdown-kicker">01 · Workforce</span>
+                <h3 id="combinedWorkforceHeading">Workforce &amp; locations</h3>
+              </div>
+            </header>
+            {{ membership_table(combined_summary, combined_workforce_metrics) }}
+          </section>
+          <section class="combined-table-section" aria-labelledby="combinedMembershipHeading">
+            <header class="combined-table-head">
+              <div>
+                <span class="breakdown-kicker">02 · Membership</span>
+                <h3 id="combinedMembershipHeading">Membership</h3>
+              </div>
+            </header>
+            {{ membership_table(combined_summary, combined_membership_metrics) }}
+          </section>
+        </div>
         {% else %}
         <p class="admin-empty">No reports or institutions have been submitted for this date.</p>
         {% endif %}

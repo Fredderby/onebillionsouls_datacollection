@@ -501,9 +501,28 @@ MEMBERSHIP_METRICS = (
 
 SUMMARY_METRICS = WORKFORCE_METRICS + MEMBERSHIP_METRICS
 
-# The Combined tab drops the Reports column from its summary table.
-COMBINED_SUMMARY_METRICS = tuple(
-    metric for metric in SUMMARY_METRICS if metric["key"] != "reports"
+# Combined tab uses two focused tables instead of the all-in-one summary table.
+COMBINED_WORKFORCE_METRICS = (
+    {"key": "total_locations", "label": "Locations", "title": "Church locations"},
+    {"key": "total_pastors", "label": "Pastors", "title": "Pastors"},
+    {"key": "workers_brothers", "label": "W. Brothers", "title": "Church workers — Brothers"},
+    {"key": "workers_sisters", "label": "W. Sisters", "title": "Church workers — Sisters"},
+    {"key": "total_workers", "label": "W. Total", "title": "Church workers — Total"},
+)
+
+COMBINED_MEMBERSHIP_METRICS = (
+    *[
+        metric
+        for metric in MEMBERSHIP_METRICS
+        if metric["key"] not in ("in_person", "online_total", "grand_total")
+    ],
+    {"key": "campus_male", "label": "Campus M", "title": "Campus — Male"},
+    {"key": "campus_female", "label": "Campus F", "title": "Campus — Female"},
+    *[
+        metric
+        for metric in MEMBERSHIP_METRICS
+        if metric["key"] in ("in_person", "online_total", "grand_total")
+    ],
 )
 
 TOTAL_GROUPS = (
@@ -778,6 +797,8 @@ def _find_or_create(nodes, name, factory):
 
 def _merge_campus_into_summary(totals, campus_totals):
     """Combine campus metrics into a main summary totals dict in place."""
+    totals["campus_male"] = campus_totals["campus_brothers"]
+    totals["campus_female"] = campus_totals["campus_sisters"]
     totals["total_pastors"] += campus_totals["total_pastors"]
     totals["workers_brothers"] += campus_totals["campus_brothers"]
     totals["workers_sisters"] += campus_totals["campus_sisters"]
@@ -843,9 +864,19 @@ def aggregate_combined_reports(main_rows, campus_rows):
 
     summary["zones"].sort(key=lambda zone: zone["name"])
     for zone in summary["zones"]:
+        zone["totals"].setdefault("campus_male", 0)
+        zone["totals"].setdefault("campus_female", 0)
         zone["regions"].sort(key=lambda region: region["name"])
         for region in zone["regions"]:
+            region["totals"].setdefault("campus_male", 0)
+            region["totals"].setdefault("campus_female", 0)
             region["divisions"].sort(key=lambda division: division["name"])
+            for division in region["divisions"]:
+                division["totals"].setdefault("campus_male", 0)
+                division["totals"].setdefault("campus_female", 0)
+
+    summary["overall"].setdefault("campus_male", 0)
+    summary["overall"].setdefault("campus_female", 0)
 
     summary["zone_count"] = len(summary["zones"])
     summary["region_count"] = sum(len(zone["regions"]) for zone in summary["zones"])
@@ -1155,7 +1186,8 @@ def admin():
         missing=missing,
         summary=summary,
         summary_metrics=SUMMARY_METRICS,
-        combined_metrics=COMBINED_SUMMARY_METRICS,
+        combined_workforce_metrics=COMBINED_WORKFORCE_METRICS,
+        combined_membership_metrics=COMBINED_MEMBERSHIP_METRICS,
         workforce_metrics=WORKFORCE_METRICS,
         membership_metrics=MEMBERSHIP_METRICS,
         total_groups=TOTAL_GROUPS,

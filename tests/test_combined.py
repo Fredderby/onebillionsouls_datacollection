@@ -82,6 +82,20 @@ class CombinedAggregationTests(unittest.TestCase):
         self.assertEqual(totals["online_total"], 4)
         self.assertEqual(totals["grand_total"], 82)
 
+    def test_combined_exposes_campus_gender_totals_at_every_level(self):
+        result = attendance_app.aggregate_combined_reports([MAIN_ROW], [CAMPUS_ROW])
+
+        for totals in (
+            result["overall"],
+            result["zones"][0]["totals"],
+            result["zones"][0]["regions"][0]["totals"],
+            result["zones"][0]["regions"][0]["divisions"][0]["totals"],
+        ):
+            self.assertEqual(totals["campus_male"], 4)
+            self.assertEqual(totals["campus_female"], 5)
+            self.assertEqual(totals["children_boys"], 9)
+            self.assertEqual(totals["online_male"], 2)
+
     def test_combined_includes_campus_only_divisions(self):
         campus_only = dict(
             CAMPUS_ROW,
