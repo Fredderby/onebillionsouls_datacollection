@@ -658,6 +658,8 @@ class AdminPagesTests(unittest.TestCase):
                 workforce_table.index("Grand total"),
                 workforce_table.index("</tbody>"),
             )
+        self.assertIn("workforce-zonal", zonal_workforce)
+        self.assertIn("workforce-regional", regional_workforce)
         self.assertNotIn(">Pastors</th>", membership_table)
         self.assertNotIn(">W. Total</th>", membership_table)
         self.assertNotIn(">Locations</th>", membership_table)

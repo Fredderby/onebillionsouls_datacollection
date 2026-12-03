@@ -886,6 +886,18 @@ body.admin-page {
   border-bottom: 2px solid var(--color-accent);
   font-weight: 700;
 }
+.workforce-table tbody tr.workforce-zonal:nth-child(odd) td {
+  background: var(--color-paper-3);
+}
+.workforce-table tbody tr.workforce-zonal:nth-child(even) td {
+  background: var(--color-paper-2);
+}
+.workforce-table tbody tr.workforce-regional:nth-child(odd) td {
+  background: var(--color-paper-2);
+}
+.workforce-table tbody tr.workforce-regional:nth-child(even) td {
+  background: var(--color-paper);
+}
 .campus-breakdown-card {
   overflow: hidden;
   background: var(--color-paper);
