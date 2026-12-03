@@ -815,14 +815,11 @@
           <p class="summary-print-meta">{{ combined_summary.report_count }} reports · {{ combined_summary.campus_count }} institutions · {{ combined_summary.zone_count }} zones · {{ combined_summary.region_count }} regions · {{ combined_summary.division_count }} divisions</p>
         </header>
 
-        <div class="summary-kpis">
-          <div><span>Reports</span><strong>{{ combined_summary.report_count }}</strong></div>
-          <div><span>Institutions</span><strong>{{ combined_summary.campus_count }}</strong></div>
-          <div><span>Zones</span><strong>{{ combined_summary.zone_count }}</strong></div>
-          <div><span>Regions</span><strong>{{ combined_summary.region_count }}</strong></div>
-          <div><span>Divisions</span><strong>{{ combined_summary.division_count }}</strong></div>
-          <div><span>In person</span><strong>{{ combined_summary.overall.in_person }}</strong></div>
-          <div><span>Online total</span><strong>{{ combined_summary.overall.online_total }}</strong></div>
+        <div class="summary-kpis combined-kpis">
+          <div><span>Pastors</span><strong>{{ combined_summary.overall.total_pastors }}</strong></div>
+          <div><span>W. Brothers</span><strong>{{ combined_summary.overall.workers_brothers }}</strong></div>
+          <div><span>W. Sisters</span><strong>{{ combined_summary.overall.workers_sisters }}</strong></div>
+          <div><span>W. Total</span><strong>{{ combined_summary.overall.total_workers }}</strong></div>
           <div class="summary-kpi-grand"><span>Grand total</span><strong>{{ combined_summary.overall.grand_total }}</strong></div>
         </div>
 

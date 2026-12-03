@@ -1270,13 +1270,13 @@ body.admin-page {
     text-align: right;
   }
   body.admin-combined-page .summary-kpis {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 2mm;
     margin-bottom: 4mm;
   }
   body.admin-combined-page .summary-kpis > div { padding: 2mm; }
-  body.admin-combined-page .summary-kpis span { font-size: 6pt; }
-  body.admin-combined-page .summary-kpis strong { font-size: 11pt; }
+  body.admin-combined-page .summary-kpis span { font-size: 7pt; }
+  body.admin-combined-page .summary-kpis strong { font-size: 13pt; }
   body.admin-combined-page .summary-table-wrap {
     overflow: visible;
     border: 0;

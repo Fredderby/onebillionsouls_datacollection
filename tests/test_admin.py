@@ -617,9 +617,17 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn("Regional campus fellowship", html)
         self.assertIn("Divisional campus fellowship", html)
         self.assertIn("Institutions", html)
-        self.assertIn("Campus Brothers", html)
-        self.assertIn("Campus Sisters", html)
+        self.assertIn("W. Brothers", html)
+        self.assertIn("W. Sisters", html)
+        self.assertIn("W. Total", html)
         self.assertIn(">82<", html)
+        kpi_html = html.split('<div class="summary-kpis', 1)[1].split(
+            '<div class="summary-table-wrap">', 1
+        )[0]
+        for label in ("Pastors", "W. Brothers", "W. Sisters", "W. Total", "Grand total"):
+            self.assertIn(label, kpi_html)
+        for label in ("Reports", "Institutions", "Zones", "Regions", "Divisions", "In person", "Online total"):
+            self.assertNotIn(label, kpi_html)
 
     def test_totals_tab_renders_grouped_kpi_cards(self):
         with patch.object(
