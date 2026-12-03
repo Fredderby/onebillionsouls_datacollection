@@ -96,6 +96,49 @@ class CombinedAggregationTests(unittest.TestCase):
             self.assertEqual(totals["children_boys"], 9)
             self.assertEqual(totals["online_male"], 2)
 
+    def test_combined_merges_walewale_campus_into_nalerigu_div(self):
+        main_nalerigu = dict(
+            MAIN_ROW,
+            id=76,
+            zone="Northern Zone",
+            region="Nalerigu",
+            division="Nalerigu div",
+        )
+        campus_walewale = dict(
+            CAMPUS_ROW,
+            id=56,
+            zone="Northern Zone",
+            region="Nalerigu",
+            division="Walewale",
+            institution_name="Deeper Life Bible Church Walewale",
+            total_pastors=4,
+            campus_brothers=0,
+            campus_sisters=0,
+            children_boys=15,
+            children_girls=7,
+            online_male=0,
+            online_female=0,
+        )
+
+        result = attendance_app.aggregate_combined_reports(
+            [main_nalerigu], [campus_walewale]
+        )
+
+        self.assertEqual(result["zone_count"], 1)
+        self.assertEqual(result["division_count"], 1)
+        divisions = [
+            division
+            for zone in result["zones"]
+            for region in zone["regions"]
+            for division in region["divisions"]
+        ]
+        self.assertEqual([d["name"] for d in divisions], ["Nalerigu div"])
+        totals = divisions[0]["totals"]
+        self.assertEqual(totals["total_pastors"], 7)
+        self.assertEqual(totals["children_boys"], 21)
+        self.assertEqual(totals["children_girls"], 14)
+        self.assertEqual(totals["grand_total"], 89)
+
     def test_combined_includes_campus_only_divisions(self):
         campus_only = dict(
             CAMPUS_ROW,

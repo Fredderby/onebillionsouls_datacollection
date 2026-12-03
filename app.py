@@ -693,6 +693,28 @@ CAMPUS_SUM_FIELDS = (
     "online_female",
 )
 
+# Campus submissions that must consolidate into an existing main division.
+CAMPUS_DIVISION_ALIASES = {
+    ("Northern Zone", "Nalerigu", "Walewale"): ("Northern Zone", "Nalerigu", "Nalerigu div"),
+}
+
+
+def normalise_campus_rows(rows):
+    """Map campus-only division names onto their matching main division."""
+    normalised = []
+    for row in rows:
+        item = dict(row)
+        key = (
+            str(item.get("zone") or ""),
+            str(item.get("region") or ""),
+            str(item.get("division") or ""),
+        )
+        alias = CAMPUS_DIVISION_ALIASES.get(key)
+        if alias:
+            item["zone"], item["region"], item["division"] = alias
+        normalised.append(item)
+    return normalised
+
 
 def _empty_campus_totals():
     totals = {"institutions": 0}
@@ -821,7 +843,7 @@ def _merge_campus_into_summary(totals, campus_totals):
 def aggregate_combined_reports(main_rows, campus_rows):
     """Combine main church reports and campus fellowships into one summary."""
     summary = aggregate_reports(main_rows)
-    campus = aggregate_campus_reports(campus_rows)
+    campus = aggregate_campus_reports(normalise_campus_rows(campus_rows))
 
     _merge_campus_into_summary(summary["overall"], campus["overall"])
 
@@ -1150,7 +1172,7 @@ def admin():
             campus_reports = fetch_campus_reports()
         elif tab == "combined":
             campus_rows = fetch_campus_reports()
-            campus_summary = aggregate_campus_reports(campus_rows)
+            campus_summary = aggregate_campus_reports(normalise_campus_rows(campus_rows))
             combined_summary = aggregate_combined_reports(
                 fetch_reports_for_date(REPORTING_DATE.isoformat()),
                 campus_rows,
