@@ -626,6 +626,13 @@ class AdminPagesTests(unittest.TestCase):
         )[0]
         for label in ("Pastors", "W. Brothers", "W. Sisters", "W. Total", "Grand total"):
             self.assertIn(label, kpi_html)
+        self.assertIn("W. Total</span><strong>22</strong>", kpi_html)
+        summary_table = html.split('<table class="summary-table">', 1)[1].split(
+            "</table>", 1
+        )[0]
+        self.assertNotIn('title="Submitted reports"', summary_table)
+        self.assertNotIn(">Reports</th>", summary_table)
+        self.assertIn(">Pastors</th>", summary_table)
         for label in ("Reports", "Institutions", "Zones", "Regions", "Divisions", "In person", "Online total"):
             self.assertNotIn(label, kpi_html)
 

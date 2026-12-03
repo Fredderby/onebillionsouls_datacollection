@@ -501,6 +501,11 @@ MEMBERSHIP_METRICS = (
 
 SUMMARY_METRICS = WORKFORCE_METRICS + MEMBERSHIP_METRICS
 
+# The Combined tab drops the Reports column from its summary table.
+COMBINED_SUMMARY_METRICS = tuple(
+    metric for metric in SUMMARY_METRICS if metric["key"] != "reports"
+)
+
 TOTAL_GROUPS = (
     {
         "title": "Workforce & locations",
@@ -1150,6 +1155,7 @@ def admin():
         missing=missing,
         summary=summary,
         summary_metrics=SUMMARY_METRICS,
+        combined_metrics=COMBINED_SUMMARY_METRICS,
         workforce_metrics=WORKFORCE_METRICS,
         membership_metrics=MEMBERSHIP_METRICS,
         total_groups=TOTAL_GROUPS,

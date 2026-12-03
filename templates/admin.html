@@ -815,16 +815,17 @@
           <p class="summary-print-meta">{{ combined_summary.report_count }} reports · {{ combined_summary.campus_count }} institutions · {{ combined_summary.zone_count }} zones · {{ combined_summary.region_count }} regions · {{ combined_summary.division_count }} divisions</p>
         </header>
 
+        {% set workforce_total = combined_summary.overall.workers_brothers + combined_summary.overall.workers_sisters + combined_summary.overall.total_pastors %}
         <div class="summary-kpis combined-kpis">
           <div><span>Pastors</span><strong>{{ combined_summary.overall.total_pastors }}</strong></div>
           <div><span>W. Brothers</span><strong>{{ combined_summary.overall.workers_brothers }}</strong></div>
           <div><span>W. Sisters</span><strong>{{ combined_summary.overall.workers_sisters }}</strong></div>
-          <div><span>W. Total</span><strong>{{ combined_summary.overall.total_workers }}</strong></div>
+          <div><span>W. Total</span><strong>{{ workforce_total }}</strong></div>
           <div class="summary-kpi-grand"><span>Grand total</span><strong>{{ combined_summary.overall.grand_total }}</strong></div>
         </div>
 
         {% if combined_summary.report_count or combined_summary.campus_count %}
-        {{ membership_table(combined_summary, summary_metrics) }}
+        {{ membership_table(combined_summary, combined_metrics) }}
         {% else %}
         <p class="admin-empty">No reports or institutions have been submitted for this date.</p>
         {% endif %}
